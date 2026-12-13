@@ -1,0 +1,14 @@
+{
+  "name": "Tim's Travels",
+  "short_name": "Tim's Travels",
+  "description": "Find historic sites, breweries, monuments, parks and more around you or along a road trip",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14202e",
+  "theme_color": "#14202e",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

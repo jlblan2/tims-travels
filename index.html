@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14202e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tim's Travels">
+<meta name="description" content="Find historic sites, breweries, monuments, parks and more around you or along a road trip.">
+<title>Tim's Travels</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script src="disclaimer.js" data-app="Tim's Travels"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+</head>
+<body>
+<header>
+  <div class="toprow">
+    <div id="modeSeg" class="seg mode" role="radiogroup" aria-label="Search">
+      <button type="button" data-v="near" role="radio">&#128205; Near a place</button>
+      <button type="button" data-v="trip" role="radio">&#128663; Along a trip</button>
+    </div>
+    <button type="button" id="setBtn" class="icon-btn" aria-label="Settings" title="Settings">&#9881;</button>
+  </div>
+
+  <form id="searchForm" autocomplete="off">
+    <div class="field">
+      <label for="fromIn" id="fromLbl">Place</label>
+      <input id="fromIn" type="search" placeholder="My location" enterkeyhint="search" autocapitalize="off" spellcheck="false">
+      <button type="button" id="gpsBtn" class="icon-btn" aria-label="Use my location" title="Use my location">&#9678;</button>
+    </div>
+    <div class="field" id="toRow">
+      <label for="toIn">To</label>
+      <input id="toIn" type="search" placeholder="Address, city, or lat, long" enterkeyhint="search" autocapitalize="off" spellcheck="false">
+      <button type="button" id="swapBtn" class="icon-btn" aria-label="Swap from and to" title="Swap">&#8645;</button>
+    </div>
+    <div class="gorow">
+      <span id="summary" class="summary"></span>
+      <button type="submit" id="goBtn" class="go-btn">Search</button>
+    </div>
+  </form>
+</header>
+
+<main>
+  <div id="map"></div>
+
+  <section id="panel" class="panel" aria-live="polite">
+    <button type="button" id="panelHead" class="panelhead" aria-expanded="true">
+      <span id="panelTitle">Choose topics in &#9881; Settings, then Search.</span>
+      <span class="grip" aria-hidden="true"></span>
+    </button>
+    <div id="panelBody" class="panelbody">
+      <div id="progress" class="progress" hidden><div id="progressBar"></div></div>
+      <div id="status" class="status"></div>
+      <div id="chips" class="chips"></div>
+      <div id="list" class="list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ SETTINGS ============ -->
+<div id="settings" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sheetbox">
+    <div class="sheethead">
+      <h2 id="setTitle">Settings</h2>
+      <button type="button" id="setClose" class="x-btn" aria-label="Close">&times;</button>
+    </div>
+
+    <h3>Topics to look for</h3>
+    <div class="topicbtns">
+      <button type="button" id="allTopics" class="small-btn">All</button>
+      <button type="button" id="noTopics" class="small-btn">None</button>
+    </div>
+    <div id="topicList" class="topiclist"></div>
+
+    <h3>Search distance</h3>
+    <div class="rangebox">
+      <label for="radiusIn">Around a place: <b id="radiusOut"></b></label>
+      <input id="radiusIn" type="range" min="1" max="100" step="1">
+    </div>
+    <div class="rangebox">
+      <label for="corridorIn">Either side of the route: <b id="corridorOut"></b></label>
+      <input id="corridorIn" type="range" min="0.5" max="25" step="0.5">
+    </div>
+    <div class="note para">Bigger distances find more places but take longer, especially on long trips.</div>
+
+    <h3>Units</h3>
+    <div id="unitSeg" class="seg" role="radiogroup" aria-label="Units">
+      <button type="button" data-v="mi" role="radio">Miles</button>
+      <button type="button" data-v="km" role="radio">Kilometres</button>
+    </div>
+
+    <h3>About</h3>
+    <div class="para">Tim&rsquo;s Travels finds the kinds of places you like &mdash; historic sites, breweries,
+      monuments, parks and more &mdash; around where you are, around any place you choose, or along the
+      driving route of a trip. Tap a place in the list or on the map for details and directions.
+      Tap the map anywhere to search there or start a trip from there.</div>
+    <div class="note para">Places and addresses: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+      contributors, through Overpass, Nominatim and Photon. Routes: OSRM. Maps: &copy; Esri and its data providers.
+      The listings are made by volunteers and may be missing places or be out of date: check hours and
+      access before you go.</div>
+    <div class="aboutbtns">
+      <button type="button" id="disclaimerBtn" class="small-btn">Disclaimer</button>
+    </div>
+    <div id="version" class="note para"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="js/coords.js"></script>
+<script src="js/geocode.js"></script>
+<script src="js/topics.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/services.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
