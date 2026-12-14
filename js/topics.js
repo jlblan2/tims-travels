@@ -10,10 +10,14 @@
 //
 // Order matters: a place that fits two chosen topics goes to the one listed first here
 // (a lighthouse that is also tagged historic shows as a lighthouse).
+//
+// These are the built-in topics. The topics actually used live in the on-device topics database
+// (js/db.js), seeded from these, and can be added to, changed, reordered and deleted in
+// Settings > Edit topics; setAll() puts that list in place.
 (function (root) {
   'use strict';
 
-  const TOPICS = [
+  const BUILTIN = [
     { id: 'natpark', name: 'National parks & NPS sites', icon: '🏞️', color: '#2e9d4f', on: true, named: true, area: true,
       any: [
         [['boundary', '=', 'national_park']],
@@ -85,7 +89,19 @@
       ] },
   ];
 
-  const BY_ID = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
+  BUILTIN.forEach((t) => { t.builtin = true; });
+  const clone = (t) => JSON.parse(JSON.stringify(t));
+  const TOPICS = BUILTIN.map(clone);   // the live list, in priority order
+  const BY_ID = {};
+  const state = { rev: 0 };            // bumped whenever the list changes
+  function setAll(list) {
+    TOPICS.length = 0;
+    for (const t of list) TOPICS.push(t);
+    for (const k of Object.keys(BY_ID)) delete BY_ID[k];
+    for (const t of TOPICS) BY_ID[t.id] = t;
+    state.rev++;
+  }
+  setAll(TOPICS.slice());
 
   function q(s) { return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
 
@@ -100,9 +116,11 @@
   }
 
   // Overpass statements for the chosen topics, each limited by `area` (e.g. "(around:5000,lat,lon)").
-  function statements(ids, area) {
+  // `list` is an optional list of topic objects to use instead of the live ones (to try out a
+  // topic that is being edited).
+  function statements(ids, area, list) {
     const out = [];
-    for (const t of TOPICS) {
+    for (const t of list || TOPICS) {
       if (!ids.includes(t.id)) continue;
       for (const tests of t.any) {
         const all = t.named ? tests.concat([['name', 'has']]) : tests;
@@ -115,7 +133,11 @@
   const reCache = new Map();
   function re(src, flags) {
     const key = flags + '/' + src;
-    if (!reCache.has(key)) reCache.set(key, new RegExp(src, flags));
+    if (!reCache.has(key)) {
+      let r;
+      try { r = new RegExp(src, flags); } catch (e) { r = /(?!)/; }   // a broken pattern (from a restored file) matches nothing
+      reCache.set(key, r);
+    }
     return reCache.get(key);
   }
 
@@ -131,8 +153,8 @@
   }
 
   // Which of the chosen topics does a place belong to? (first match in TOPICS order, or null)
-  function classify(tags, ids) {
-    for (const t of TOPICS) {
+  function classify(tags, ids, list) {
+    for (const t of list || TOPICS) {
       if (!ids.includes(t.id)) continue;
       if (t.named && !tags.name) continue;
       if (t.any.some((tests) => tests.every((x) => testJS(tags, x)))) return t;
@@ -140,5 +162,70 @@
     return null;
   }
 
-  root.Topics = { TOPICS, BY_ID, statements, classify };
+  // ---- the editable form of a topic's rules ----
+  // In the topic editor each "way to match" is a row: one OpenStreetMap tag (key = value, value "*"
+  // for any value, "a|b|c" for any one of several), and/or "the name contains" some text. A way to
+  // match that cannot be shown like that (some built-ins) is kept as it is: {raw: tests}.
+  const KEY_RE = /^[A-Za-z0-9_:.-]+$/;
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const unescRe = (s) => s.replace(/\\(.)/g, '$1');
+  const PLAIN_ALT = /^\^\(([^()\\.*+?^${}[\]]+)\)\$$/;   // ^(a|b|c)$
+
+  function toRows(any) {
+    return any.map((tests) => {
+      let key = '', value = '', name = '', ok = true;
+      for (const [k, op, v] of tests) {
+        if (k === 'name' && op === '~i' && !name && /^(?:[^\\.*+?^${}()|[\]]|\\.)+$/.test(v)) { name = unescRe(v); continue; }
+        if (key) { ok = false; break; }
+        if (op === '=') { key = k; value = v; } else if (op === 'has') { key = k; value = '*'; } else if (op === '~' && PLAIN_ALT.test(v)) { key = k; value = v.match(PLAIN_ALT)[1]; } else { ok = false; break; }
+      }
+      return ok && (key || name) ? { key, value, name } : { raw: tests };
+    });
+  }
+
+  // Rows -> tests; throws an Error with a message for the user when a row is not usable.
+  function fromRows(rows) {
+    const any = [];
+    for (const r of rows) {
+      if (r.raw) { any.push(r.raw); continue; }
+      const key = (r.key || '').trim(), value = (r.value || '').trim(), name = (r.name || '').trim();
+      if (!key && !name) continue;   // an empty row
+      const tests = [];
+      if (key) {
+        if (!KEY_RE.test(key)) throw new Error(`"${key}" is not an OpenStreetMap tag name (letters, digits, _ and : only).`);
+        if (!value) throw new Error(`Give a value for "${key}" (or * for any value).`);
+        if (value === '*') tests.push([key, 'has']);
+        else if (value.includes('|')) {
+          const alts = value.split('|').map((x) => x.trim()).filter(Boolean);
+          tests.push([key, '~', '^(' + alts.map(escRe).join('|') + ')$']);
+        } else tests.push([key, '=', value]);
+      }
+      if (name) tests.push(['name', '~i', escRe(name)]);
+      any.push(tests);
+    }
+    if (!any.length) throw new Error('Add at least one thing to look for.');
+    return any;
+  }
+
+  // A short, readable form of one way to match, e.g. "shop = books, name contains Barnes".
+  function rowText(r) {
+    if (r.raw) {
+      const alt = (v) => { const m = PLAIN_ALT.exec(v); return m ? m[1].split('|').join(' or ') : null; };
+      const lit = (v) => (/^(?:[^\\.*+?^${}()|[\]]|\\.)+$/.test(v) ? unescRe(v) : null);
+      return r.raw.map(([k, op, v]) => {
+        if (op === 'has') return `${k} (any)`;
+        if (op === '=') return `${k} = ${v}`;
+        if (op === '!~') return alt(v) ? `${k} not ${alt(v)}` : `${k} not matching ${v}`;
+        if (op === '~' && alt(v)) return `${k} = ${alt(v)}`;
+        if (lit(v)) return `${k} contains "${lit(v)}"`;
+        return `${k} matches ${v}`;
+      }).join(', ');
+    }
+    const parts = [];
+    if (r.key) parts.push(r.value === '*' ? `${r.key} (any)` : `${r.key} = ${r.value}`);
+    if (r.name) parts.push(`name contains "${r.name}"`);
+    return parts.join(', ');
+  }
+
+  root.Topics = { BUILTIN, TOPICS, BY_ID, state, setAll, statements, classify, toRows, fromRows, rowText, clone };
 })(typeof self !== 'undefined' ? self : this);

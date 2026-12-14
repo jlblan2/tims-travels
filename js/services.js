@@ -112,9 +112,10 @@
   }
 
   // Places of the chosen topics within `meters` of a point.
-  function near(ids, p, meters, signal, note) {
+  // `list` (optional): topic objects to use instead of the saved ones (trying out a topic being edited).
+  function near(ids, p, meters, signal, note, list) {
     const area = `(around:${Math.round(meters)},${fmt(p.lat)},${fmt(p.lon)})`;
-    return overpass(query(Topics.statements(ids, area), 3000, bboxOf([p], meters)), signal, note);
+    return overpass(query(Topics.statements(ids, area, list), 3000, bboxOf([p], meters)), signal, note);
   }
 
   // Places of the chosen topics within `meters` of a line (one piece of a route).

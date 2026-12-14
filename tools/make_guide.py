@@ -327,8 +327,11 @@ bullets([
      "with everything of your chosen kinds within a set distance either side of the road, listed "
      "in the order you will come to it."),
 ])
-para("You choose the kinds of places (the topics) and the search distances in Settings. Tap a place "
-     "for its details, its website, and directions in Google Maps or Apple Maps.")
+para("You choose the kinds of places (the topics) and the search distances in Settings, and you can "
+     "make your own topics, or change and delete the built-in ones. Tap a place for its details, its "
+     "website, and directions in Google Maps or Apple Maps.")
+para("Tim’s Travels also keeps a diary of the places you have visited, with the date, time, type of "
+     "place and your comments, and saves it to a file on your Windows PC, Mac or Linux computer.")
 para(f"{APP} is one app for every device: iPhones, iPads, Android phones and tablets, and Windows, "
      "Mac and Linux computers. It runs in the web browser and can be installed like an ordinary app.")
 para("")
@@ -344,15 +347,18 @@ for line in [
     "1.  Installing Tim’s Travels",
     "2.  The screen at a glance",
     "3.  Choosing your topics and distances (Settings)",
-    "4.  Finding places near you or near a place",
-    "5.  Finding places along a trip",
-    "6.  The list of places, and the topic buttons",
-    "7.  A place’s details: directions, website and more",
-    "8.  Tapping the map",
-    "9.  The map: zooming, street, topo and satellite",
-    "10. Using it with no signal",
-    "11. Where the information comes from, and limits",
-    "12. Troubleshooting",
+    "4.  Making your own topics (Edit topics)",
+    "5.  Finding places near you or near a place",
+    "6.  Finding places along a trip",
+    "7.  The list of places, and the topic buttons",
+    "8.  A place’s details: directions, website and more",
+    "9.  Tapping the map",
+    "10. Places visited",
+    "11. Archiving your visits to a computer, and restoring them",
+    "12. The map: zooming, street, topo and satellite",
+    "13. Using it with no signal",
+    "14. Where the information comes from, and limits",
+    "15. Troubleshooting",
 ]:
     para(line, after=2)
 
@@ -420,9 +426,11 @@ page_break()
 h1("2.  The screen at a glance")
 phone("near", "A search around Asheville, North Carolina, with the six starting topics.", width=2.6)
 table(["Part", "What it is for"], [
-    ["📍 Near a place / 🚗 Along a trip", "Picks the kind of search (sections 4 and 5)."],
+    ["📍 Near a place / 🚗 Along a trip", "Picks the kind of search (sections 5 and 6)."],
+    ["📒 button", "Places visited: your diary of visits, and archiving it to a computer "
+                  "(sections 10 and 11)."],
     ["⚙ button", "Settings: the topics, the search distances, miles or kilometres, the manual and "
-                 "the disclaimer (section 3)."],
+                 "the disclaimer (section 3). Edit topics is in here too (section 4)."],
     ["Place (or From) box", "Where to search around, or where the trip starts. Leave it empty to "
                             "use where you are now. Type a town, an address, a landmark, or a "
                             "latitude and longitude."],
@@ -433,9 +441,9 @@ table(["Part", "What it is for"], [
     ["Summary line", "Beside the button: the distance being searched, or, after a trip search, "
                      "the trip’s length, driving time and end points."],
     ["Map", "The search area (an orange circle) or the route (a blue line), with a coloured dot for "
-            "each place. Tap a dot for its details; tap anywhere else for a menu (section 8)."],
+            "each place. Tap a dot for its details; tap anywhere else for a menu (section 9)."],
     ["Results panel", "How many places were found, a button for each topic, and the list of places "
-                      "(section 6). Tap its title bar to fold it away or bring it back."],
+                      "(section 7). Tap its title bar to fold it away or bring it back."],
 ], [1.9, 4.6])
 para("On a computer or tablet the results panel sits down the left side of the map instead of at "
      "the bottom:")
@@ -451,7 +459,8 @@ para("Tap ⚙ (top right) to open Settings. Changes are saved at once. Tap × or
 phones([("settings", "Topics to look for."), ("settings-2", "Search distances and units.")])
 h2("Topics to look for")
 para("Tick every kind of place you want; “All” and “None” tick or clear them all. Each topic has "
-     "its own colour on the map. The topics are:")
+     "its own colour on the map. “✎ Edit topics…” lets you add your own topics and change, reorder "
+     "or delete these (section 4). The built-in topics are:")
 table(["Topic", "What it finds"], [
     ["🏞️ National parks & NPS sites", "National parks, and other places run by the National Park "
                                       "Service: battlefields, seashores, parkways, historic sites."],
@@ -479,7 +488,7 @@ table(["Topic", "What it finds"], [
 ], [2.3, 4.2])
 para("Only places with a name are listed, except lighthouses, covered bridges and rest areas, which "
      "are often unnamed. When a place fits two chosen topics it is listed once, under the topic "
-     "nearer the top of this table (a lighthouse that is also historic shows as a lighthouse).")
+     "higher in the Edit topics list (a lighthouse that is also historic shows as a lighthouse).")
 h2("Search distance")
 bullets([
     ("Around a place: ", "how far from the place to look, 1 to 100 miles (160 km). Starts at 10 miles."),
@@ -500,7 +509,60 @@ bullets([
 page_break()
 
 # ── 4 ────────────────────────────────────────────────────────────────────────
-h1("4.  Finding places near you or near a place")
+h1("4.  Making your own topics (Edit topics)")
+para("The topics are kept in a small database on your device, so you can add your own kinds of "
+     "places, such as bookstores, ice cream, antique shops or Civil War sites, and change or delete "
+     "the built-in ones. Open ⚙ Settings and tap “✎ Edit topics…”.")
+phones([("topics", "Edit topics: the list, in priority order."),
+        ("topic-edit", "A new topic, tried around Asheville.")])
+h2("The list")
+bullets([
+    ("Tap a topic ", "to change or delete it. Under each name is what it looks for."),
+    ("▲ and ▼ ", "move a topic up or down. When a place fits two of your ticked topics, it is listed "
+     "once, under the one higher in the list. Keep catch-all topics such as Historic sites at the bottom."),
+    ("+ New topic ", "makes a topic of your own (below)."),
+    ("Restore built-in topics ", "puts every built-in topic back as it came, undoing your changes and "
+     "deletions. Topics you made yourself are kept."),
+])
+h2("Making a new topic")
+steps([
+    ("Tap “+ New topic”.", ""),
+    ("Under “What to look for”, choose a kind of place ", "from the list: about a hundred common ones, "
+     "in groups such as Food and drink, History, Nature and outdoors, Culture and fun, Shopping, and "
+     "Travel and services. The topic takes its name; change the name if you like."),
+    ("Add more kinds of place if you want ", "with “+ Add another kind of place”: a place matches the "
+     "topic if it matches any one line. For example, a “Sweets” topic could have Ice cream and Bakeries."),
+    ("Narrow it by name if you want: ", "type a word in “and the name contains…”. For example "
+     "Battlefields with “Civil War”, or Restaurants with “Waffle House”. Upper and lower case do not "
+     "matter. Choose “Any place, by its name only” to look for a name whatever the kind of place."),
+    ("Choose an icon and a colour ", "for the list and the map (“Choose an icon…” shows a selection; "
+     "you can also type any emoji)."),
+    ("Tap “Try it around the middle of the map” ", "to check it: the app counts what it finds within "
+     "your “Around a place” distance (up to 25 miles) of the middle of the map, and names a few."),
+    ("Tap Save. ", "The new topic is ticked in Settings, and placed just above Historic sites."),
+])
+h2("Another tag")
+para("Anything in OpenStreetMap can be a topic, even if it is not in the list. Choose “Another tag "
+     "(type it in)” and type the tag and its value, as listed on the OpenStreetMap wiki "
+     "(wiki.openstreetmap.org, Map features): for example shop = chocolate, amenity = drinking_water, "
+     "or historic = aircraft. Type * as the value for any value (e.g. cuisine = *), or several values "
+     "separated by | for any one of them (e.g. shop = antiques|second_hand).")
+h2("Other settings of a topic")
+bullets([
+    ("Only places that have a name: ", "ticked, unnamed places are left out. Untick it for things that "
+     "are often unnamed, such as drinking water, toilets or picnic sites."),
+    ("Built-in rule: ", "some built-in topics have rules too detailed for the simple form. They are shown "
+     "as “Built-in rule: …” and can be removed with 🗑 but not changed; add your own lines beside them."),
+    ("Delete topic ", "(at the bottom when changing a topic) removes it. A deleted built-in topic can be "
+     "brought back with “Restore built-in topics”."),
+])
+note("Very common kinds of place (restaurants, gas stations, churches) can give thousands of results "
+     "over a big area. Use a smaller distance, or narrow them by name.", lead="Tip: ", fill="E3F2FD")
+
+page_break()
+
+# ── 5 ────────────────────────────────────────────────────────────────────────
+h1("5.  Finding places near you or near a place")
 steps([
     ("Tap “📍 Near a place” ", "at the top."),
     ("Near you: ", "leave the Place box empty (it says “My location”) and tap Search, or just tap ◎. "
@@ -520,7 +582,7 @@ para("For parks and other large areas the distance is to the nearest edge of the
      "you are already in shows “nearby (large area)” rather than a distance to its middle.")
 
 # ── 5 ────────────────────────────────────────────────────────────────────────
-h1("5.  Finding places along a trip")
+h1("6.  Finding places along a trip")
 steps([
     ("Tap “🚗 Along a trip” ", "at the top. A To box appears."),
     ("From: ", "leave it empty to start where you are, or type where the trip starts."),
@@ -541,7 +603,7 @@ bullets([
      "the country can take several minutes. You can tap Stop at any time and keep what was found."),
     ("⇅ swaps From and To ", "for the trip home."),
     ("“Trip to here” ", "in a place’s details plans a trip from your From box (or where you are) to "
-     "that place (section 7)."),
+     "that place (section 8)."),
 ])
 note("The route is the fastest driving route by the OSRM route service. It may not be the road you "
      "take: to search a different road, plan the trip in legs, using a town on your road as a To and "
@@ -550,7 +612,7 @@ note("The route is the fastest driving route by the OSRM route service. It may n
 page_break()
 
 # ── 6 ────────────────────────────────────────────────────────────────────────
-h1("6.  The list of places, and the topic buttons")
+h1("7.  The list of places, and the topic buttons")
 phone("chips", "One topic button turned off: those places leave the map and the list.", width=2.6)
 bullets([
     ("The title ", "says how many places were found, and how many are shown if some topics are "
@@ -567,7 +629,7 @@ bullets([
 ])
 
 # ── 7 ────────────────────────────────────────────────────────────────────────
-h1("7.  A place’s details: directions, website and more")
+h1("8.  A place’s details: directions, website and more")
 para("Tap a place in the list or its dot on the map. On a computer, pointing at a dot shows its "
      "name. The details box shows what OpenStreetMap knows about the place:")
 figure("desk-popup", "A place’s details on a computer.", width=6.5)
@@ -585,6 +647,9 @@ table(["Item", "What it is"], [
     ["Wikipedia", "Its Wikipedia article, when there is one."],
     ["Trip to here", "Switches to “Along a trip” and searches the route from your From box (or where "
                      "you are) to this place."],
+    ["📒 I visited", "Adds the place to your places visited, with today’s date and time (section 10). "
+                    "After that the button shows “✓ Visited” and the date, and the place is marked "
+                    "“✓ visited” in the list."],
 ], [1.9, 4.6])
 note("Directions and the other buttons open other apps and web sites, which get the place’s position "
      "only when you tap them. Tim’s Travels itself needs no account.", lead="Note: ", fill="E3F2FD")
@@ -592,7 +657,7 @@ note("Directions and the other buttons open other apps and web sites, which get 
 page_break()
 
 # ── 8 ────────────────────────────────────────────────────────────────────────
-h1("8.  Tapping the map")
+h1("9.  Tapping the map")
 para("Tap or click anywhere on the map (away from a place’s dot) for a small menu:")
 phone("tapmenu", "Tapping the map.", width=2.6)
 table(["Choice", "What it does"], [
@@ -600,11 +665,107 @@ table(["Choice", "What it does"], [
     ["🚗 Trip from here", "Makes that spot the start of a trip. If the To box is empty, type where the "
                          "trip goes and tap Search."],
     ["🏁 Trip to here", "Searches a trip from your From box (or where you are) to that spot."],
+    ["📒 Log a visit here", "Adds a visit at that spot to your places visited (section 10)."],
 ], [1.9, 4.6])
 para("The menu also shows the spot’s latitude and longitude.")
 
-# ── 9 ────────────────────────────────────────────────────────────────────────
-h1("9.  The map: zooming, street, topo and satellite")
+page_break()
+
+# ── 10 ───────────────────────────────────────────────────────────────────────
+h1("10.  Places visited")
+para("Tim’s Travels keeps a diary of the places you have been, in a database on your device: the "
+     "place, the date and time, the type of place, your comments and where it is. Tap 📒 at the top "
+     "to see it.")
+phones([("visit-form", "Logging a visit from a place’s details."),
+        ("visits", "Places visited, newest first.")])
+h2("Logging a visit")
+bullets([
+    ("From a place found: ", "tap the place, then “📒 I visited” in its details. The name, type of "
+     "place, address and position are filled in, with today’s date and the time now."),
+    ("From the map: ", "tap the spot, then “📒 Log a visit here”. The nearest address is looked up; "
+     "type the place’s name if it is not filled in."),
+    ("By hand: ", "tap 📒, then “+ Add a visit”, for a place you went to before, or one the app does "
+     "not list. “◎ Use my location” adds where you are now."),
+])
+para("Check or change the details, add your comments (who you were with, what you liked, what to "
+     "see next time), and tap Save. Change the date and time for a visit in the past.")
+table(["Item", "What it is"], [
+    ["Place", "The name of the place. Needed."],
+    ["Type of place", "One of your topics, or “Other / not listed”. If a topic is later deleted, the "
+                      "visit keeps its type."],
+    ["Date and Time", "When you were there. The date is needed."],
+    ["Comments", "Anything you like, up to a few pages."],
+    ["Position", "The address and latitude/longitude, when known. “Show on map” goes there."],
+], [1.7, 4.8])
+h2("The list")
+bullets([
+    ("Newest first, ", "with the date, time, type of place and the start of your comments."),
+    ("Search ", "finds visits by any word of the name, type, comments or address."),
+    ("Tap a visit ", "to read it all, change it, show it on the map, or delete it (Delete visit, at "
+     "the bottom; it asks first)."),
+])
+figure("desk-visits", "Places visited on a computer.", width=5.0)
+warning("Your visits are kept only in this browser on this device. They are lost if you delete the "
+        "app, clear the browser’s data for this site, or (on an iPhone) use it in Safari without "
+        "installing it and leave it unused for weeks. Install the app (section 1) and archive your "
+        "visits to a computer now and then (section 11).", lead="Keep a copy: ")
+
+page_break()
+
+# ── 11 ───────────────────────────────────────────────────────────────────────
+h1("11.  Archiving your visits to a computer, and restoring them")
+para("Tap 📒, then “💾 Archive / restore…”.")
+phone("archive", "Archive visits.", width=2.6)
+h2("Saving an archive file")
+steps([
+    ("Which visits: ", "All, or Between dates (choose the first and last date)."),
+    ("Kind of file: ", "Spreadsheet (.csv) or Backup (.json); see the table below."),
+    ("If you want, tick “After saving, remove these visits from this device” ", "to make room or "
+     "start a new year afresh. The app asks again after the file is saved."),
+    ("Tap “Save archive file”.", ""),
+])
+table(["Kind of file", "What it is for"], [
+    ["Spreadsheet (.csv)", "Opens in Excel, Numbers, LibreOffice Calc or Google Sheets. One row per visit, "
+                           "oldest first: date, time, place, type, comments, address, latitude, longitude "
+                           "and a Google Maps link. For reading, sorting and printing. It cannot be "
+                           "restored into the app."],
+    ["Backup (.json)", "Everything about the visits, plus your topics and which are ticked. It can be "
+                       "restored into Tim’s Travels on this or another device (below)."],
+], [1.7, 4.8])
+para("The file is named like tims-travels-visits-2026-12-14.csv. Where it goes depends on the device:")
+table(["Device", "Where the file goes"], [
+    ["Windows PC (Chrome or Edge)", "A Save window opens: choose a folder, for example Documents, and "
+                                    "Save. If it does not, the file goes to the Downloads folder."],
+    ["Mac", "Chrome or Edge: a Save window, as on Windows. Safari and Firefox: the Downloads folder."],
+    ["Linux computer", "Chrome or Chromium: a Save window. Firefox: the Downloads folder."],
+    ["iPhone or iPad", "The Share sheet opens: “Save to Files” (iCloud Drive or On My iPhone), Mail it "
+                       "to yourself, or AirDrop it to a Mac."],
+    ["Android phone or tablet", "The Share sheet opens: save it to Drive or Files, Gmail it to "
+                                "yourself, or use Quick Share to send it to a Windows PC."],
+], [1.9, 4.6])
+note("To get a file from a phone onto a PC: e-mail it to yourself and save the attachment on the PC; "
+     "or save it to iCloud Drive, Google Drive or OneDrive and open that on the PC.", lead="Tip: ",
+     fill="E3F2FD")
+warning("Only remove visits from the device once you have checked that the archive file is saved where "
+        "you can find it: it is then the only copy. A Backup (.json) file can bring them back; a "
+        "spreadsheet cannot.", lead="Before removing: ")
+h2("Restoring from a backup")
+steps([
+    ("Put the backup (.json) file where the device can open it ", "(on a phone: in Files or Drive, or "
+     "open the e-mail attachment first)."),
+    ("Tap 📒, then “💾 Archive / restore…”, then “Restore from a backup file…”, ", "and choose the file."),
+    ("The visits in the file are added. ", "Visits already on the device are kept and not doubled; a "
+     "visit changed since the backup keeps the newer copy."),
+    ("If the file has topics, the app asks whether to replace yours with them. ", "OK replaces your "
+     "topics and ticks with the backup’s; Cancel keeps yours."),
+])
+para("The same way moves your diary to a new phone: make a Backup (.json) on the old one, and restore "
+     "it on the new one.")
+
+page_break()
+
+# ── 12 ───────────────────────────────────────────────────────────────────────
+h1("12.  The map: zooming, street, topo and satellite")
 h2("Zooming and moving")
 table(["To", "Phone or tablet", "Computer"], [
     ["Zoom in", "Spread two fingers, or double-tap", "Scroll wheel up, double-click, or the + button"],
@@ -625,7 +786,7 @@ bullets([
 ])
 
 # ── 10 ───────────────────────────────────────────────────────────────────────
-h1("10.  Using it with no signal")
+h1("13.  Using it with no signal")
 bullets([
     ("The app itself is kept on the device ", "once it has been opened online, so it opens with no "
      "signal, and so does this manual."),
@@ -633,13 +794,15 @@ bullets([
      "shows areas you have viewed. Elsewhere it is grey until you are online."),
     ("Searches need a connection: ", "finding places, planning routes and looking up town names all "
      "use online services. Do your searches before you leave, or wherever you have signal."),
-    ("Your settings and last search boxes ", "are remembered on the device."),
+    ("Places visited work offline: ", "log, read and change visits, and save an archive file, with no "
+     "signal (looking up the address of a spot needs a connection; type it instead)."),
+    ("Your settings, topics and last search boxes ", "are remembered on the device."),
 ])
 
 page_break()
 
 # ── 11 ───────────────────────────────────────────────────────────────────────
-h1("11.  Where the information comes from, and limits")
+h1("14.  Where the information comes from, and limits")
 table(["Information", "Source"], [
     ["Places", "OpenStreetMap, © OpenStreetMap contributors, through the free Overpass services."],
     ["Routes", "OSRM (Open Source Routing Machine) on OpenStreetMap roads, through "
@@ -647,8 +810,11 @@ table(["Information", "Source"], [
     ["Towns and addresses you type", "OpenStreetMap through the Nominatim service, or the Photon "
                                      "service if Nominatim cannot be reached."],
     ["Maps", "Esri World Street Map, World Topo Map and World Imagery (Esri and its data providers)."],
-    ["Your location", "Your device’s own GPS or location service. It is used only to search; it is "
-                      "not stored or sent anywhere else."],
+    ["Your location", "Your device’s own GPS or location service. It is used to search and, when you "
+                      "ask, saved with a visit; it is not sent anywhere else."],
+    ["Your topics and places visited", "Kept only on your device, in the browser’s storage for this "
+                                       "app. Nothing is sent to anyone; archive files go only where you "
+                                       "save them."],
 ], [2.0, 4.5])
 h2("Limits")
 bullets([
@@ -666,13 +832,13 @@ bullets([
 ])
 
 # ── 12 ───────────────────────────────────────────────────────────────────────
-h1("12.  Troubleshooting")
+h1("15.  Troubleshooting")
 table(["Problem", "What to do"], [
     ["“Choose at least one topic first”", "Open ⚙ Settings and tick at least one topic."],
     ["“Nothing of the chosen topics within …”", "Make the distance bigger, or tick more topics, in "
                                                  "⚙ Settings."],
     ["“Could not find …”", "Check the spelling and add the state, e.g. “Gatlinburg, TN”. Or tap the "
-                           "map at the place you mean (section 8)."],
+                           "map at the place you mean (section 9)."],
     ["The search used the wrong town", "Add the state or ZIP code. The summary line shows which "
                                        "place was used."],
     ["“Type where the trip goes in the To box”", "A trip needs a To. Type it, or tap “Near a place” "
@@ -698,6 +864,24 @@ table(["Problem", "What to do"], [
                                      "or not have a name there. Anyone can add it at openstreetmap.org."],
     ["A place is closed or the hours are wrong", "The listing is out of date. Check the place’s "
                                                  "website. You can correct it at openstreetmap.org."],
+    ["My new topic finds nothing", "Use “Try it around the middle of the map” over a town where you "
+                                   "know there are some. Check the tag on the OpenStreetMap wiki; "
+                                   "untick “Only places that have a name”; or remove the name word."],
+    ["A topic finds the wrong places", "Narrow it with a word in “and the name contains…”, or move it "
+                                       "higher in Edit topics if another topic is taking its places."],
+    ["I deleted or changed a built-in topic by mistake", "⚙ Settings, Edit topics, Restore built-in "
+                                                         "topics."],
+    ["“Give the place a name” when saving a visit", "Type the place’s name. After a tap on the map the "
+                                                     "address can take a few seconds to fill it in."],
+    ["My visits are gone", "They are kept in this browser on this device only: they are not in another "
+                           "browser, in Safari if you saved them in the installed app (or the other "
+                           "way round), or after the browser’s data was cleared. Restore your last "
+                           "Backup (.json) file (section 11)."],
+    ["The archive file cannot be found", "Look in the Downloads folder (computer), or in Files or Drive "
+                                         "where you saved it (phone). Search the computer for "
+                                         "“tims-travels-visits”."],
+    ["“… is not a Tim’s Travels backup file”", "Restore needs a Backup (.json) file. A spreadsheet "
+                                                "(.csv) cannot be restored."],
     ["The map is grey", "No connection, and you have not looked at that area before."],
     ["The app does not show a change you expected, or an old version number",
      "Open it with an internet connection, then close it fully and open it again; updates arrive "

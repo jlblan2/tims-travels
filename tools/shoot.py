@@ -33,7 +33,8 @@ PORT = 9336
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCREENS = os.path.join(HERE, "screens")
 SCENES = ["disclaimer", "first", "near", "popup", "trip-empty", "trip", "chips", "tapmenu", "topo",
-          "settings", "settings-2", "desktop", "desk-popup"]
+          "settings", "settings-2", "topics", "topic-edit", "visit-form", "visits", "archive",
+          "desktop", "desk-popup", "desk-visits"]
 
 
 class DevTools:

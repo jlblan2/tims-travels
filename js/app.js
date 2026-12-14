@@ -2,12 +2,12 @@
 // place or along the driving route of a trip.
 'use strict';
 
-const VERSION = '1.1';
+const VERSION = '1.2';
 const $ = (id) => document.getElementById(id);
 const MI = Geo.MI;
 
 // ---------------------------------------------------------------- settings
-const DEFAULT_TOPICS = Topics.TOPICS.filter((t) => t.on).map((t) => t.id);
+const DEFAULT_TOPICS = Topics.BUILTIN.filter((t) => t.on).map((t) => t.id);
 function load(key, dflt) {
   try { const v = localStorage.getItem('tims.' + key); return v === null ? dflt : JSON.parse(v); } catch (e) { return dflt; }
 }
@@ -15,7 +15,7 @@ function save(key, v) { try { localStorage.setItem('tims.' + key, JSON.stringify
 
 const prefs = {
   mode: load('mode', 'near'),
-  topics: load('topics', DEFAULT_TOPICS).filter((id) => Topics.BY_ID[id]),
+  topics: load('topics', DEFAULT_TOPICS),   // checked against the topics database once it is read (start)
   radiusM: load('radiusM', 10 * MI),
   corridorM: load('corridorM', 5 * MI),
   units: load('units', 'mi'),
@@ -140,6 +140,7 @@ function setBusy(on) {
 
 async function runSearch() {
   if (busy) { ctl.abort(); return; }
+  await ready;
   if (!prefs.topics.length) { openSettings(); toast('Choose at least one topic first.', 3500); return; }
   ctl = new AbortController();
   const signal = ctl.signal;
@@ -328,9 +329,11 @@ function renderList() {
   }
   for (const it of vis.slice(0, shown)) {
     const sub = [it.topic.name, placeLine(it.tags)].filter(Boolean).join(' · ');
+    const was = visitedOn(it.id);
     const b = el('button', { type: 'button', class: 'item' + (selected === it ? ' sel' : ''), onclick: () => select(it, true) },
       el('span', { class: 'ic', text: it.topic.icon }),
-      el('span', { class: 'tx' }, el('div', { class: 'nm', text: it.name }), el('div', { class: 'sub', text: sub })),
+      el('span', { class: 'tx' }, el('div', { class: 'nm', text: it.name }),
+        el('div', { class: 'sub' }, sub, was ? el('span', { class: 'vis', text: ' · ✓ visited' }) : null)),
       el('span', { class: 'dist', text: distText(it) }));
     it.row = b;
     list.append(b);
@@ -367,6 +370,9 @@ function popupFor(it) {
       target: '_blank', rel: 'noopener', text: 'Wikipedia' }));
   }
   btns.append(el('button', { type: 'button', text: 'Trip to here', onclick: () => tripTo(it, it.name) }));
+  const was = visitedOn(it.id);
+  btns.append(el('button', { type: 'button', class: was ? 'visited' : '', text: was ? `✓ Visited ${shortDate(was)}` : '📒 I visited',
+    title: 'Add this place to your places visited', onclick: () => { map.closePopup(); logVisit(it); } }));
   box.append(btns);
   return box;
 }
@@ -470,13 +476,14 @@ map.on('click', (e) => {
       prefs.mode = 'trip'; savePrefs(); renderMode(); $('fromIn').value = llText(p); map.closePopup();
       if ($('toIn').value.trim()) runSearch(); else { $('toIn').focus(); toast('Now enter where the trip goes', 2500); }
     } }),
-    el('button', { type: 'button', text: '🏁 Trip to here', onclick: () => tripTo(p, 'this spot') }));
+    el('button', { type: 'button', text: '🏁 Trip to here', onclick: () => tripTo(p, 'this spot') }),
+    el('button', { type: 'button', text: '📒 Log a visit here', onclick: () => { map.closePopup(); logVisit({ lat: p.lat, lon: p.lon }); } }));
   L.popup({ maxWidth: 240 }).setLatLng(e.latlng).setContent(menu).openOn(map);
 });
 
 // ---------------------------------------------------------------- settings sheet
 let settingsAtOpen = '';
-function searchKey() { return JSON.stringify([prefs.topics.slice().sort(), Math.round(prefs.radiusM), Math.round(prefs.corridorM)]); }
+function searchKey() { return JSON.stringify([prefs.topics.slice().sort(), Math.round(prefs.radiusM), Math.round(prefs.corridorM), Topics.state.rev]); }
 
 function renderTopics() {
   const box = $('topicList');
@@ -534,7 +541,22 @@ function closeSettings() {
 $('setBtn').addEventListener('click', openSettings);
 $('setClose').addEventListener('click', closeSettings);
 $('settings').addEventListener('click', (e) => { if (e.target === $('settings')) closeSettings(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('settings').hidden) closeSettings(); });
+
+// The other sheets (Edit topics, Places visited, ...). onClose[id] runs when one is closed; forms
+// are not closed by a tap outside them, so typing is never lost by a stray tap.
+const onClose = {};
+function openSheet(id) { $(id).hidden = false; const b = $(id).querySelector('.sheetbox'); if (b) b.scrollTop = 0; }
+function closeSheet(id) { if ($(id).hidden) return; $(id).hidden = true; if (onClose[id]) onClose[id](); }
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeSheet(b.dataset.close)));
+for (const id of ['topicsSheet', 'visitsSheet', 'archiveSheet']) {
+  $(id).addEventListener('click', (e) => { if (e.target === $(id)) closeSheet(id); });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = [...document.querySelectorAll('.sheet')].filter((x) => !x.hidden).pop();   // the top one
+  if (!open) return;
+  if (open.id === 'settings') closeSettings(); else closeSheet(open.id);
+});
 $('disclaimerBtn').addEventListener('click', () => window.showDisclaimer());
 $('version').textContent = `Version ${VERSION}`;
 
@@ -542,8 +564,29 @@ $('version').textContent = `Version ${VERSION}`;
 $('fromIn').value = load('from', '');
 $('toIn').value = load('to', '');
 renderMode();
-if (!prefs.topics.length) $('panelTitle').textContent = 'Choose topics in ⚙ Settings, then Search.';
-else $('panelTitle').textContent = 'Tap Search to find places' + (prefs.mode === 'trip' ? ' along your trip.' : ' near you.');
+function startTitle() {
+  if (!prefs.topics.length) $('panelTitle').textContent = 'Choose topics in ⚙ Settings, then Search.';
+  else $('panelTitle').textContent = 'Tap Search to find places' + (prefs.mode === 'trip' ? ' along your trip.' : ' near you.');
+}
+startTitle();
+
+// Read the two databases (topics and visits); a search waits for this.
+let ready = Promise.resolve();
+window.addEventListener('DOMContentLoaded', () => {
+  ready = (async () => {
+    try {
+      Topics.setAll(await DB.TopicDB.load());
+    } catch (e) {
+      console.warn(e);
+      toast('Could not read your topics; using the built-in ones.', 4000);
+    }
+    const before = prefs.topics.length;
+    prefs.topics = prefs.topics.filter((id) => Topics.BY_ID[id]);
+    if (prefs.topics.length !== before) savePrefs();
+    try { await loadVisits(); } catch (e) { console.warn(e); }
+    startTitle();
+  })();
+});
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});

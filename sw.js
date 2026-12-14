@@ -1,7 +1,7 @@
 // Tim's Travels service worker: keeps the app itself on the device so it opens with no signal,
 // and keeps map pictures already seen. Bump CACHE to ship an update.
 // The apps on jlblan2.github.io share one cache store: only ever delete our own 'timstravels-v' caches.
-const CACHE = 'timstravels-v2';
+const CACHE = 'timstravels-v3';
 const TILES = 'timstiles';
 const MAX_TILES = 3000;
 const ASSETS = [
@@ -16,6 +16,10 @@ const ASSETS = [
   './js/geo.js',
   './js/topics.js',
   './js/services.js',
+  './js/catalog.js',
+  './js/db.js',
+  './js/topicedit.js',
+  './js/visits.js',
   './vendor/leaflet/leaflet.js',
   './vendor/leaflet/leaflet.css',
   './vendor/leaflet/images/marker-icon.png',

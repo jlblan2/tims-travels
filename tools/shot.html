@@ -3,7 +3,8 @@
      can photograph it. Serve the project folder over http on port 8491
      (python -m http.server --directory Z:/Claude/Tim-Travels 8491) and open tools/shot.html?scene=near.
      tools/shoot.py photographs every scene. Searches are live (Overpass, OSRM, Nominatim), so
-     the places shown can change as OpenStreetMap does. -->
+     the places shown can change as OpenStreetMap does. Each scene starts with empty topic and
+     visit databases; the visits scenes add a few made-up visits. -->
 <html><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,body{margin:0;height:100%;background:#14202e;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
@@ -12,7 +13,7 @@
 const scene = new URLSearchParams(location.search).get('scene') || 'near';
 // The searches: around Asheville, North Carolina, and a trip from Asheville to Gatlinburg, Tennessee.
 const TRIP = ['trip', 'desktop', 'chips'].includes(scene);
-const NEAR = ['near', 'popup', 'desk-popup', 'topo'].includes(scene);
+const NEAR = ['near', 'popup', 'desk-popup', 'topo', 'visit-form'].includes(scene);
 for (const k of Object.keys(localStorage)) {
   if (k.startsWith('tims.') && k !== 'tims.overpass') localStorage.removeItem(k);   // keep the last good server
 }
@@ -27,7 +28,9 @@ put('view', { lat: 35.6, lon: -83.0, z: 8 });
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const f = document.createElement('iframe');
-fetch('../index.html', { cache: 'no-store' }).then((r) => r.text()).then((html) => {
+const dropDb = (name) => new Promise((r) => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = q.onblocked = () => r(); });
+Promise.all([dropDb('tims-topics'), dropDb('tims-visits')])
+  .then(() => fetch('../index.html', { cache: 'no-store' })).then((r) => r.text()).then((html) => {
   f.srcdoc = html
     .replace('<head>', '<head><base href="../">')
     .replace('<script src="vendor/leaflet/leaflet.js"><\/script>',
@@ -41,6 +44,22 @@ f.onload = async () => {
   const $ = (id) => d.getElementById(id);
   const ev = (s) => w.eval(s);   // the app's top-level consts (results, map, busy) are not window properties
   for (let i = 0; i < 100; i++) { try { if (ev('typeof map') === 'object') break; } catch (e) { /* loading */ } await wait(100); }
+  await wait(300);
+  await ev('ready');   // the databases have been read
+  // Made-up visits for the visits scenes.
+  const seed = async () => {
+    const V = [
+      ['Biltmore Estate', 'historic', '2026-10-18', '14:00', 'House tour and the winery. Come back for the Christmas candlelight evening.', 35.5407, -82.5525, 'Asheville, NC'],
+      ['Burial Beer Forestry Camp', 'brewery', '2026-11-02', '17:30', 'Great porch, try the Surf Wax IPA.', 35.5745, -82.5292, 'Asheville, NC'],
+      ['Thomas Wolfe Memorial', 'monument', '2026-11-21', '11:15', 'Guided tour, about an hour.', 35.5974, -82.5504, '52 North Market Street, Asheville, NC'],
+      ['Asheville Art Museum', 'museum', '2026-12-14', '12:14', 'Glass show; lunch on the roof terrace with Tim.', 35.5946, -82.5510, '2 South Pack Square, Asheville, NC'],
+    ];
+    for (const [name, tid, date, time, comments, lat, lon, address] of V) {
+      const t = ev('Topics').BY_ID[tid];
+      await ev('DB').VisitDB.save({ name, topicId: tid, topicName: t.name, icon: t.icon, date, time, comments, lat, lon, address });
+    }
+    await ev('loadVisits')();
+  };
   const search = async () => {
     $('goBtn').click();
     for (let i = 0; i < 20 && !ev('busy'); i++) await wait(100);
@@ -83,6 +102,35 @@ f.onload = async () => {
     await wait(2500);
     m.fire('click', { latlng: w.L.latLng(35.58, -82.56) });
     await wait(800);
+  } else if (scene === 'topics') {
+    $('setBtn').click(); $('editTopics').click(); await wait(600);
+  } else if (scene === 'topic-edit') {
+    ev('map').setView([35.5951, -82.5515], 11, { animate: false });
+    $('setBtn').click(); $('editTopics').click(); $('tsNew').click();
+    const sel = d.querySelector('#teRows select');
+    sel.value = 'shop=books'; sel.dispatchEvent(new w.Event('change'));
+    $('teIcon').value = '📚';
+    $('teTry').click();
+    for (let i = 0; i < 400 && !/^(Found|Nothing)/.test($('teTryOut').textContent); i++) await wait(250);
+    await wait(500);
+  } else if (scene === 'visit-form') {
+    await search();
+    const it = ev('results').find((r) => /Asheville Art Museum/.test(r.name)) || pick();
+    ev('select')(it, true); await wait(800);
+    [...d.querySelectorAll('.leaflet-popup .btns button')].find((b) => /visited/i.test(b.textContent)).click();
+    await wait(500);
+    $('vfComments').value = 'Glass show; lunch on the roof terrace with Tim.';
+    $('vfComments').blur();
+  } else if (scene === 'visits' || scene === 'desk-visits') {
+    await seed();
+    ev('map').setView([35.5951, -82.5515], 12, { animate: false });
+    ev('openPanel')(false);
+    await wait(2000);
+    $('visitsBtn').click(); await wait(600);
+  } else if (scene === 'archive') {
+    await seed();
+    await wait(1500);
+    $('visitsBtn').click(); await wait(300); $('vArchive').click(); await wait(500);
   } else if (scene === 'settings' || scene === 'settings-2') {
     await wait(2000);
     $('setBtn').click(); await wait(500);

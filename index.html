@@ -25,6 +25,7 @@
       <button type="button" data-v="near" role="radio">&#128205; Near a place</button>
       <button type="button" data-v="trip" role="radio">&#128663; Along a trip</button>
     </div>
+    <button type="button" id="visitsBtn" class="icon-btn" aria-label="Places visited" title="Places visited">&#128210;</button>
     <button type="button" id="setBtn" class="icon-btn" aria-label="Settings" title="Settings">&#9881;</button>
   </div>
 
@@ -75,6 +76,7 @@
     <div class="topicbtns">
       <button type="button" id="allTopics" class="small-btn">All</button>
       <button type="button" id="noTopics" class="small-btn">None</button>
+      <button type="button" id="editTopics" class="small-btn">&#9998; Edit topics&hellip;</button>
     </div>
     <div id="topicList" class="topiclist"></div>
 
@@ -112,13 +114,145 @@
   </div>
 </div>
 
+<!-- ============ EDIT TOPICS (the topics database) ============ -->
+<div id="topicsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="tsTitle">
+  <div class="sheetbox">
+    <div class="sheethead">
+      <h2 id="tsTitle">Edit topics</h2>
+      <button type="button" class="x-btn" data-close="topicsSheet" aria-label="Close">&times;</button>
+    </div>
+    <div class="note para">The kinds of places Tim&rsquo;s Travels can look for. Tap a topic to change or delete it.
+      A place that fits two of your topics is listed under the one higher in this list: move topics with &#9650; &#9660;.</div>
+    <div id="tsList" class="tslist"></div>
+    <div class="aboutbtns">
+      <button type="button" id="tsNew" class="small-btn">+ New topic</button>
+      <button type="button" id="tsRestore" class="small-btn">Restore built-in topics</button>
+    </div>
+  </div>
+</div>
+
+<div id="topicEdit" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="teTitle">
+  <div class="sheetbox">
+    <div class="sheethead">
+      <h2 id="teTitle">New topic</h2>
+      <button type="button" class="x-btn" data-close="topicEdit" aria-label="Close">&times;</button>
+    </div>
+    <label class="fld">Name<input id="teName" type="text" maxlength="40" placeholder="e.g. Bookstores" autocomplete="off"></label>
+    <h3>What to look for</h3>
+    <div class="note para">A place belongs to this topic when it matches any one of these lines. Pick a kind of
+      place, or &ldquo;Another tag&rdquo; to type an OpenStreetMap tag, and if you like, a word its name must contain.</div>
+    <div id="teRows" class="terows"></div>
+    <button type="button" id="teAddRow" class="small-btn">+ Add another kind of place</button>
+    <label class="chk"><input type="checkbox" id="teNamed"> Only places that have a name</label>
+    <h3>Look on the map</h3>
+    <div class="fldrow">
+      <label class="fld">Icon<input id="teIcon" type="text" maxlength="8" class="iconin" autocomplete="off"></label>
+      <label class="fld">Colour<input id="teColor" type="color"></label>
+    </div>
+    <details id="teIconBox" class="iconbox"><summary>Choose an icon&hellip;</summary><div id="teIcons" class="iconpick"></div></details>
+    <div class="aboutbtns">
+      <button type="button" id="teTry" class="small-btn">Try it around the middle of the map</button>
+    </div>
+    <div id="teTryOut" class="note para"></div>
+    <div id="teErr" class="status err"></div>
+    <div class="formbtns">
+      <button type="button" id="teSave" class="go-btn">Save</button>
+      <button type="button" id="teDelete" class="small-btn danger">Delete topic</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PLACES VISITED (the visits database) ============ -->
+<div id="visitsSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="sheetbox">
+    <div class="sheethead">
+      <h2 id="vTitle">Places visited</h2>
+      <button type="button" class="x-btn" data-close="visitsSheet" aria-label="Close">&times;</button>
+    </div>
+    <div class="aboutbtns">
+      <button type="button" id="vAdd" class="small-btn">+ Add a visit</button>
+      <button type="button" id="vArchive" class="small-btn">&#128190; Archive / restore&hellip;</button>
+    </div>
+    <input id="vSearch" class="searchin" type="search" placeholder="Search name, type or comments" autocomplete="off">
+    <div id="vCount" class="note para"></div>
+    <div id="vList" class="list"></div>
+  </div>
+</div>
+
+<div id="visitForm" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="vfTitle">
+  <div class="sheetbox">
+    <div class="sheethead">
+      <h2 id="vfTitle">Log a visit</h2>
+      <button type="button" class="x-btn" data-close="visitForm" aria-label="Close">&times;</button>
+    </div>
+    <label class="fld">Place<input id="vfName" type="text" maxlength="120" autocomplete="off"></label>
+    <label class="fld">Type of place<select id="vfType"></select></label>
+    <div class="fldrow">
+      <label class="fld">Date<input id="vfDate" type="date"></label>
+      <label class="fld">Time<input id="vfTime" type="time"></label>
+    </div>
+    <label class="fld">Comments<textarea id="vfComments" rows="4" maxlength="4000" placeholder="Who you were with, what you liked, what to see next time&hellip;"></textarea></label>
+    <div id="vfWhere" class="note para"></div>
+    <div class="aboutbtns">
+      <button type="button" id="vfHere" class="small-btn">&#9678; Use my location</button>
+      <button type="button" id="vfMap" class="small-btn">Show on map</button>
+    </div>
+    <div id="vfErr" class="status err"></div>
+    <div class="formbtns">
+      <button type="button" id="vfSave" class="go-btn">Save</button>
+      <button type="button" id="vfDelete" class="small-btn danger">Delete visit</button>
+    </div>
+  </div>
+</div>
+
+<div id="archiveSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="arTitle">
+  <div class="sheetbox">
+    <div class="sheethead">
+      <h2 id="arTitle">Archive visits</h2>
+      <button type="button" class="x-btn" data-close="archiveSheet" aria-label="Close">&times;</button>
+    </div>
+    <div class="note para">Saves your visits in a file, to keep on a Windows PC, Mac or Linux computer. On a computer
+      you choose the folder (or it goes to Downloads). On a phone or tablet you can save it to Files or Drive, or send it
+      to your computer by e-mail, AirDrop or Quick Share.</div>
+    <h3>Which visits</h3>
+    <div id="arRange" class="seg" role="radiogroup" aria-label="Which visits">
+      <button type="button" data-v="all" role="radio">All</button>
+      <button type="button" data-v="dates" role="radio">Between dates</button>
+    </div>
+    <div id="arDates" class="fldrow">
+      <label class="fld">From<input id="arFrom" type="date"></label>
+      <label class="fld">To<input id="arTo" type="date"></label>
+    </div>
+    <h3>Kind of file</h3>
+    <div id="arFmt" class="seg" role="radiogroup" aria-label="Kind of file">
+      <button type="button" data-v="csv" role="radio">Spreadsheet (.csv)</button>
+      <button type="button" data-v="json" role="radio">Backup (.json)</button>
+    </div>
+    <div id="arFmtNote" class="note para"></div>
+    <label class="chk"><input type="checkbox" id="arRemove"> After saving, remove these visits from this device</label>
+    <div id="arCount" class="note para"></div>
+    <button type="button" id="arSave" class="go-btn wide">Save archive file</button>
+    <div id="arMsg" class="status para"></div>
+    <h3>Restore</h3>
+    <div class="note para">Brings visits back from a backup (.json) file saved here, on this or another device.
+      Visits already here are kept; the file&rsquo;s topics can replace yours if you wish.</div>
+    <input id="arFile" type="file" accept=".json,application/json" hidden>
+    <button type="button" id="arRestore" class="small-btn">Restore from a backup file&hellip;</button>
+    <div id="arRestMsg" class="status para"></div>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="js/coords.js"></script>
 <script src="js/geocode.js"></script>
 <script src="js/topics.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/db.js"></script>
 <script src="js/geo.js"></script>
 <script src="js/services.js"></script>
 <script src="js/app.js"></script>
+<script src="js/topicedit.js"></script>
+<script src="js/visits.js"></script>
 </body>
 </html>

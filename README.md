@@ -18,9 +18,19 @@ One web app (PWA) for iPhone, Android, Windows and Mac: open it in the browser a
   where they come up.
 * **Settings** — topics to look for, search distance around a place, distance either side of a
   route, miles or kilometres.
+* **Edit topics** (Settings) — the topics live in an on-device database (IndexedDB `tims-topics`,
+  seeded from the built-ins in `js/topics.js`): add your own from a catalog of ~100 kinds of place
+  (`js/catalog.js`) or any OpenStreetMap tag, with an optional "name contains"; change, reorder,
+  delete, or restore the built-ins; try a topic around the map centre before saving.
+* **Places visited** (📒) — a diary in a second database (IndexedDB `tims-visits`): place, date,
+  time, type of place, comments, address and position; logged from a place's details, a tap on the
+  map, or by hand. **Archive** saves all or a date range as a spreadsheet (.csv) or a backup (.json,
+  visits + topics) to a Windows PC, Mac or Linux computer (Save dialog in Chrome/Edge, Downloads
+  elsewhere, the share sheet on phones), optionally removing them from the device; **Restore** merges
+  a .json backup back in.
 
 Data: OpenStreetMap contributors (Overpass, Nominatim, Photon), routes by OSRM, maps by Esri.
-No keys or accounts needed; nothing personal is sent.
+No keys or accounts needed; nothing personal is sent. Topics and visits stay on the device.
 
 Local test: `python -m http.server --directory Z:/Claude/Tim-Travels 8491`
 
