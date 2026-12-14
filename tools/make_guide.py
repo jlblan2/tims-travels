@@ -435,7 +435,10 @@ table(["Part", "What it is for"], [
                             "use where you are now. Type a town, an address, a landmark, or a "
                             "latitude and longitude."],
     ["◎ button", "Uses where you are now. In “Near a place” it searches at once."],
-    ["To box and ⇅", "Trips only: where the trip goes. ⇅ swaps From and To."],
+    ["To box and ⇅", "Trips only: where the trip goes. ⇅ swaps From and To (and turns the stops "
+                     "round, for the trip home)."],
+    ["＋ Add a stop", "Trips only: adds a Stop box for a place the trip goes through on the way. "
+                     "✕ beside a stop removes it (section 6)."],
     ["Search / Stop", "Starts the search. While it runs the button reads Stop; tap it to stop and "
                       "keep what has been found so far."],
     ["Summary line", "Beside the button: the distance being searched, or, after a trip search, "
@@ -587,12 +590,16 @@ steps([
     ("Tap “🚗 Along a trip” ", "at the top. A To box appears."),
     ("From: ", "leave it empty to start where you are, or type where the trip starts."),
     ("To: ", "type where the trip goes: a town, an address, a landmark, or a latitude and longitude."),
+    ("Stops (if you want them): ", "tap “＋ Add a stop” and type a place the trip goes through on the "
+     "way, the same way as the To. Add more for more stops, up to 10; they are visited in order, top "
+     "to bottom. Leave a Stop box empty to skip it, or tap ✕ to remove it."),
     ("Tap Search. ", "The app works out the driving route, draws it in blue, and then looks along it "
      "one stretch at a time. The list fills in as it goes, and the progress bar and the line under "
      "the title say which part it is on."),
 ])
-phones([("trip-empty", "A trip: From and To."),
-        ("trip", "Asheville to Gatlinburg: the route and the places along it.")])
+phones([("trip-empty", "A trip: From, a stop and To."),
+        ("trip", "Asheville to Gatlinburg: the route and the places along it."),
+        ("trip-spot", "🔎 Looking around mile 29 of the trip.")])
 bullets([
     ("The list is in trip order: ", "each place shows the mile (or km) of the trip where you reach "
      "it and how far it is off the road, e.g. “Mile 42 · 1.3 mi off”. “On route” means the road "
@@ -601,13 +608,61 @@ bullets([
      "the two ends."),
     ("Long trips take longer. ", "A trip across a state takes a few seconds to a minute; a trip across "
      "the country can take several minutes. You can tap Stop at any time and keep what was found."),
-    ("⇅ swaps From and To ", "for the trip home."),
+    ("Stops ", "show on the map as numbered orange circles; point at one (on a computer) to see the "
+     "mile of the trip where you reach it. The summary line says how many stops the trip has."),
+    ("⇅ swaps From and To ", "and turns the stops round, for the trip home."),
+    ("Add a stop from the map: ", "on a trip, tap the map and choose “➕ Add a stop here”, or tap a "
+     "place and choose “➕ Add as a stop” in its details. The app puts the new stop in its right place "
+     "in the order (by where the route passes nearest it), names it, and searches the trip again."),
     ("“Trip to here” ", "in a place’s details plans a trip from your From box (or where you are) to "
      "that place (section 8)."),
 ])
+h2("Looking around one spot of the trip (🔎)")
+para("After a trip search a 🔎 marker sits on the blue route (the third picture above). Use it to look at one stretch of the "
+     "road more closely, for example where you plan to stop for the night:")
+steps([
+    ("Drag 🔎 along the route, ", "or tap the blue route line where you want to look. The marker "
+     "stays on the road: let go anywhere near the route and it moves to the nearest point of the road."),
+    ("The app searches around that spot ", "out to your “Around a place” distance (section 3), which "
+     "can reach farther than the “Either side of the route” distance used for the whole trip. A dashed "
+     "circle shows the area, and the list shows the places nearest the spot first."),
+    ("A bar at the top of the list ", "says which mile (or km) of the trip you are looking at, e.g. "
+     "“🔎 Looking around Mile 29 of the trip”. Each place’s details also give the mile of the trip "
+     "where you pass it and how far it is off the road."),
+    ("Drag or tap again ", "to look at another spot."),
+    ("Tap “↩ Whole trip” ", "to go back to the places along the whole route."),
+])
+h2("Tracking your drive (🚗 Track)")
+para("On the road, Tim’s Travels can follow you along the trip and show only the places still ahead, "
+     "so the list does not fill up with places you have already passed.")
+steps([
+    ("Search the trip first. ", "A bar at the top of the list says “Track your drive to see only the "
+     "places ahead”."),
+    ("Tap “🚗 Track”. ", "Allow the app to use your location if asked. A blue dot shows where you are "
+     "and the map follows it."),
+    ("The list keeps only the places at or ahead of you, ", "nearest first in trip order, each with how "
+     "far ahead it is and how far off the road, e.g. “12 mi ahead · 0.4 mi off”. Places you have "
+     "passed drop off the list and the map as you go. The bar shows your mile of the trip and how many "
+     "places are ahead."),
+    ("A new Search while tracking ", "looks only from where you are to the end of the trip, which is "
+     "quicker on a long trip."),
+    ("Tap “■ Stop” ", "to stop tracking; all the places come back."),
+])
+phone("trip-track", "Tracking at mile 29 of the trip: only the places ahead are listed.", width=2.6)
+bullets([
+    ("Off the route: ", "if you are more than about a mile from the route (a detour, or before you "
+     "reach the start), the dot turns grey, the bar says “Off the route” and all the places show until "
+     "you are back on it."),
+    ("Moving the map ", "stops it following you; tap the bar’s text to follow again."),
+    ("The screen stays on ", "while tracking, on browsers that allow it. Tracking uses the GPS and the "
+     "battery: plug the phone in on a long drive."),
+    ("Tracking works only while Tim’s Travels is open on the screen. ", "Your position stays on your "
+     "device; it is not sent anywhere."),
+])
+note("Let a passenger work the app. Do not use it while you are driving.", lead="Safety: ", fill="FFF4D6")
 note("The route is the fastest driving route by the OSRM route service. It may not be the road you "
-     "take: to search a different road, plan the trip in legs, using a town on your road as a To and "
-     "then as the next From.", lead="Tip: ", fill="E3F2FD")
+     "take: to make it follow a different road, add a stop on that road, such as a town it passes "
+     "through.", lead="Tip: ", fill="E3F2FD")
 
 page_break()
 
@@ -635,7 +690,9 @@ para("Tap a place in the list or its dot on the map. On a computer, pointing at 
 figure("desk-popup", "A place’s details on a computer.", width=6.5)
 table(["Item", "What it is"], [
     ["Name, topic and distance", "The distance is from the search centre, or the trip mile and how far "
-                                 "off the road."],
+                                 "off the road. When you look around one spot of a trip (🔎), the "
+                                 "distance is from the spot, and a 🛣 line gives the trip mile and how "
+                                 "far off the road."],
     ["Description", "A short description or the inscription, when there is one."],
     ["📫 Address", "Street address, town and ZIP code, when known."],
     ["🕘 Hours", "Opening hours as entered in OpenStreetMap, e.g. “Mo-Sa 11:00-22:00”. Check "
@@ -647,6 +704,8 @@ table(["Item", "What it is"], [
     ["Wikipedia", "Its Wikipedia article, when there is one."],
     ["Trip to here", "Switches to “Along a trip” and searches the route from your From box (or where "
                      "you are) to this place."],
+    ["➕ Add as a stop", "On a trip only: makes this place a stop on the trip and searches the trip "
+                        "again (section 6)."],
     ["📒 I visited", "Adds the place to your places visited, with today’s date and time (section 10). "
                     "After that the button shows “✓ Visited” and the date, and the place is marked "
                     "“✓ visited” in the list."],
@@ -658,13 +717,16 @@ page_break()
 
 # ── 8 ────────────────────────────────────────────────────────────────────────
 h1("9.  Tapping the map")
-para("Tap or click anywhere on the map (away from a place’s dot) for a small menu:")
-phone("tapmenu", "Tapping the map.", width=2.6)
+para("Tap or click anywhere on the map (away from a place’s dot) for a small menu. After a trip "
+     "search, a tap on the blue route line looks around that spot of the trip instead (section 6).")
+phone("tapmenu", "Tapping the map.", width=2.1)
 table(["Choice", "What it does"], [
     ["📍 Search around here", "Searches around that spot with your “Around a place” distance."],
     ["🚗 Trip from here", "Makes that spot the start of a trip. If the To box is empty, type where the "
                          "trip goes and tap Search."],
     ["🏁 Trip to here", "Searches a trip from your From box (or where you are) to that spot."],
+    ["➕ Add a stop here", "On a trip only: makes that spot a stop on the trip and searches the trip "
+                          "again (section 6)."],
     ["📒 Log a visit here", "Adds a visit at that spot to your places visited (section 10)."],
 ], [1.9, 4.6])
 para("The menu also shows the spot’s latitude and longitude.")

@@ -13,9 +13,13 @@ One web app (PWA) for iPhone, Android, Windows and Mac: open it in the browser a
 
 * **Near a place** — your location, an address, or a latitude/longitude; searches within the
   distance set in Settings.
-* **Along a trip** — From (blank = your location) and To; plans the driving route and searches
+* **Along a trip** — From (blank = your location), optional stops along the way (up to 10, typed
+  or added from the map), and To; plans the driving route and searches
   the set distance either side of it, listing the places in order along the way with the mile
-  where they come up.
+  where they come up. Drag the 🔎 marker along the route (or tap the route) to look around one
+  spot of the trip, out to the "around a place" distance.
+  **🚗 Track** follows your GPS along the trip and keeps only the places at or ahead of you; a new
+  search while tracking looks only from where you are onward.
 * **Settings** — topics to look for, search distance around a place, distance either side of a
   route, miles or kilometres.
 * **Edit topics** (Settings) — the topics live in an on-device database (IndexedDB `tims-topics`,

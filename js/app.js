@@ -2,7 +2,7 @@
 // place or along the driving route of a trip.
 'use strict';
 
-const VERSION = '1.2';
+const VERSION = '1.3';
 const $ = (id) => document.getElementById(id);
 const MI = Geo.MI;
 
@@ -48,7 +48,7 @@ const layers = {
   ]),
 };
 const view = load('view', { lat: 39, lon: -96, z: 4 });
-const map = L.map('map', { zoomControl: true, worldCopyJump: true, preferCanvas: true }).setView([view.lat, view.lon], view.z);
+const map = L.map('map', { zoomControl: true, worldCopyJump: true, preferCanvas: true, renderer: L.canvas({ tolerance: 8 }) }).setView([view.lat, view.lon], view.z);
 (layers[prefs.layer] || layers.Street).addTo(map);
 L.control.layers(layers, null, { position: 'topright' }).addTo(map);
 L.control.scale({ imperial: true, metric: true, position: 'bottomright' }).addTo(map);
@@ -148,11 +148,13 @@ async function runSearch() {
   results = [];
   searchLayer.clearLayers();
   placeLayer.clearLayers();
+  clearCursor();
   renderList();
   openPanel(true);
   const ids = prefs.topics.slice();
   save('from', $('fromIn').value);
   save('to', $('toIn').value);
+  saveStops();
   try {
     if (prefs.mode === 'near') await searchNear(ids, signal);
     else await searchTrip(ids, signal);
@@ -163,8 +165,141 @@ async function runSearch() {
   } finally {
     setBusy(false);
     renderList();
+    if (lastSearch && lastSearch.mode === 'trip' && lastSearch.route) placeCursor();
   }
 }
+
+// ---------------------------------------------------------------- the route cursor
+// After a trip search a 🔎 marker sits on the route. Drag it along the route (or tap the route)
+// to look around that one spot, out to the "Around a place" distance. "Whole trip" goes back.
+const spotLayer = L.layerGroup().addTo(map);   // the circle around the checked spot
+let cursor = null;     // the 🔎 marker
+let snapDot = null;    // where the cursor will land on the route, while it is dragged
+let tripSaved = null;  // {search, results, stale} of the whole trip while one spot is shown
+let spotJob = Promise.resolve();
+let dragEndAt = 0;     // letting go of the cursor must not count as a tap on the map
+
+const mileText = (along) => `${prefs.units === 'mi' ? 'Mile' : 'Km'} ${Math.round(along / unitM()).toLocaleString()}`;
+function tripSearch() { return tripSaved ? tripSaved.search : lastSearch; }
+
+function clearCursor() {
+  spotLayer.clearLayers();
+  if (cursor) { cursor.remove(); cursor = null; }
+  if (snapDot) { snapDot.remove(); snapDot = null; }
+  tripSaved = null;
+  $('spotBar').hidden = true;
+}
+
+function placeCursor() {
+  const route = lastSearch.route;
+  const along = route.total / 2;
+  const p = Geo.pointAt(route, along);
+  cursor = L.marker([p.lat, p.lon], {
+    draggable: true, autoPan: true, zIndexOffset: 1000, title: 'Drag along the route to look around one spot',
+    icon: L.divIcon({ className: 'rcursor', html: '🔎', iconSize: [34, 34], iconAnchor: [17, 17] }),
+  }).addTo(map);
+  cursor.bindTooltip(`${mileText(along)} · drag me along the route`, { direction: 'top', offset: [0, -16] });
+  cursor.on('dragstart', () => {
+    map.closePopup();
+    snapDot = L.circleMarker(cursor.getLatLng(), { radius: 6, color: '#fff', weight: 2, fillColor: '#2f8cff', fillOpacity: 1, interactive: false }).addTo(map);
+  });
+  cursor.on('drag', () => {
+    const ll = cursor.getLatLng();
+    const o = Geo.onRoute(tripSearch().route, { lat: ll.lat, lon: wrapLon(ll.lng) });
+    const q = Geo.pointAt(tripSearch().route, o.along);
+    if (snapDot) snapDot.setLatLng([q.lat, q.lon]);
+    cursor.setTooltipContent(mileText(o.along));
+  });
+  cursor.on('dragend', () => {
+    dragEndAt = Date.now();
+    if (snapDot) { snapDot.remove(); snapDot = null; }
+    const ll = cursor.getLatLng();
+    checkSpot(Geo.onRoute(tripSearch().route, { lat: ll.lat, lon: wrapLon(ll.lng) }).along);
+  });
+  cursor.on('click', () => checkSpot(Geo.onRoute(tripSearch().route, { lat: cursor.getLatLng().lat, lon: wrapLon(cursor.getLatLng().lng) }).along));
+  const n = load('cursorHints', 0);
+  if (n < 3) { save('cursorHints', n + 1); toast('Drag 🔎 along the route, or tap the route, to look around one spot', 4500); }
+}
+
+// Tapping the blue route line checks the spot nearest the tap.
+function onRouteTap(e) {
+  L.DomEvent.stop(e);
+  if (!cursor) return;
+  checkSpot(Geo.onRoute(tripSearch().route, { lat: e.latlng.lat, lon: wrapLon(e.latlng.lng) }).along);
+}
+
+function checkSpot(along) {
+  const run = async () => {
+    if (busy) { ctl.abort(); await spotJob.catch(() => {}); }
+    await doSpot(along);
+  };
+  spotJob = run();
+  return spotJob;
+}
+
+async function doSpot(along) {
+  const trip = tripSearch();
+  if (!trip || !trip.route || !cursor) return;
+  if (!tripSaved) tripSaved = { search: trip, results, stale: false };
+  const route = trip.route;
+  const p = Geo.pointAt(route, along);
+  const radius = prefs.radiusM;
+  const ids = prefs.topics.slice();
+  cursor.setLatLng([p.lat, p.lon]);
+  cursor.setTooltipContent(mileText(along));
+  spotLayer.clearLayers();
+  L.circle([p.lat, p.lon], { radius, color: '#2f8cff', weight: 2, dashArray: '6 5', fillOpacity: 0.06, interactive: false }).addTo(spotLayer);
+  lastSearch = { mode: 'spot', origin: p, radius, along, route, ids };
+  $('spotText').textContent = `🔎 Looking around ${mileText(along)} of the trip`;
+  $('spotBar').hidden = false;
+  ctl = new AbortController();
+  const signal = ctl.signal;
+  setBusy(true);
+  results = [];
+  placeLayer.clearLayers();
+  renderList();
+  openPanel(true);
+  map.fitBounds(L.latLng(p.lat, p.lon).toBounds(radius * 2.1), fitOpts());
+  $('panelTitle').textContent = 'Searching…';
+  try {
+    status(`Looking within ${fmtDist(radius)} of ${mileText(along)}…`);
+    progress(0.3);
+    const els = await Services.near(ids, p, radius, signal, (t) => status(t));
+    addElements(els, ids, (it) => {
+      it.off = it.box ? Geo.boxGap(p, it.box) : Geo.dist(p, it);
+      const o = isBig(it) ? Geo.boxOnRoute(route, it.box) : Geo.onRoute(route, it);
+      it.along = o.along;
+      it.roadOff = o.off;
+    });
+    results.sort((a, b) => a.off - b.off);
+    status(results.length ? '' : `Nothing of the chosen topics within ${fmtDist(radius)} of ${mileText(along)}. Try a bigger "Around a place" distance in ⚙ Settings.`);
+  } catch (e) {
+    if (signal.aborted) status('Search stopped.' + (results.length ? ' Showing what was found so far.' : ''));
+    else status(e.message, true);
+    if (!results.length) $('panelTitle').textContent = 'Nothing to show';
+  } finally {
+    setBusy(false);
+    renderAll();
+  }
+}
+
+// Back from one spot to the places along the whole trip.
+async function wholeTrip() {
+  if (!tripSaved) return;
+  if (busy) { ctl.abort(); await spotJob.catch(() => {}); }
+  if (!tripSaved) return;
+  const saved = tripSaved;
+  spotLayer.clearLayers();
+  $('spotBar').hidden = true;
+  tripSaved = null;
+  if (saved.stale) { runSearch(); return; }   // topics changed since: search the trip again
+  lastSearch = saved.search;
+  results = saved.results;
+  status('');
+  renderAll();
+  map.fitBounds(L.latLngBounds(lastSearch.route.pts.map((q) => [q.lat, q.lon])), fitOpts());
+}
+$('spotBack').addEventListener('click', wholeTrip);
 
 async function searchNear(ids, signal) {
   $('panelTitle').textContent = 'Finding the place…';
@@ -194,22 +329,43 @@ async function searchTrip(ids, signal) {
   status('');
   if (!$('toIn').value.trim()) throw new Error('Type where the trip goes in the "To" box.');
   const from = await resolvePlace($('fromIn').value);
+  const via = [];
+  for (let i = 0; i < stops.length; i++) {
+    const s = stops[i];
+    if (!s.text.trim()) continue;   // an empty stop box is skipped
+    try { via.push(s.p && s.text === s.p.label ? s.p : await resolvePlace(s.text)); }
+    catch (e) { throw new Error(`Stop ${i + 1}: ${e.message}`); }
+  }
   const to = await resolvePlace($('toIn').value);
   if (signal.aborted) throw new Error('stopped');
   $('panelTitle').textContent = 'Planning the route…';
-  const r = await Services.route(from, to, signal);
+  const r = await Services.route(from, to, signal, via);
   const route = Geo.prepareRoute(r.pts);
   const corridor = prefs.corridorM;
-  lastSearch = { mode: 'trip', origin: from, dest: to, route, corridor, meters: r.meters, seconds: r.seconds, ids };
-  $('summary').textContent = `${fmtDist(r.meters)} · ${fmtTime(r.seconds)} · ${from.label} → ${to.label}`;
-  const line = L.polyline(route.pts.map((p) => [p.lat, p.lon]), { color: '#2f8cff', weight: 5, opacity: 0.85, interactive: false }).addTo(searchLayer);
+  lastSearch = { mode: 'trip', origin: from, dest: to, via, route, corridor, meters: r.meters, seconds: r.seconds, ids };
+  $('summary').textContent = `${fmtDist(r.meters)} · ${fmtTime(r.seconds)} · ${from.label} → ${to.label}` +
+    (via.length ? ` (${via.length} stop${via.length === 1 ? '' : 's'})` : '');
+  const line = L.polyline(route.pts.map((p) => [p.lat, p.lon]), { color: '#2f8cff', weight: 5, opacity: 0.85, bubblingMouseEvents: false }).addTo(searchLayer);
+  line.on('click', onRouteTap);
   L.marker([from.lat, from.lon], { title: 'From: ' + from.label }).addTo(searchLayer);
+  via.forEach((s, i) => {
+    const at = mileText(Geo.onRoute(route, s).along);
+    L.marker([s.lat, s.lon], { title: `Stop ${i + 1}: ${s.label} · ${at}`, zIndexOffset: 500,
+      icon: L.divIcon({ className: 'stopmark', html: String(i + 1), iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(searchLayer);
+  });
   L.marker([to.lat, to.lon], { title: 'To: ' + to.label }).addTo(searchLayer);
   map.fitBounds(line.getBounds(), fitOpts());
 
+  // Tracking the vehicle on this route: look only from where it is now to the end.
+  let todo = route.pts;
+  const start = trackStartOn(route);
+  if (start > 0) {
+    const k = route.cum.findIndex((c) => c > start);
+    todo = k < 0 ? [] : [Geo.pointAt(route, start), ...route.pts.slice(k)];
+  }
   // Ask for the places one piece of road at a time, so long trips fill in as they go.
-  const thin = Geo.densify(Geo.simplify(route.pts, Math.max(100, Math.min(corridor * 0.2, 1500))), 40000);
-  const pieces = Geo.chunks(thin, 60, 160000);
+  const pieces = todo.length < 2 ? [] :
+    Geo.chunks(Geo.densify(Geo.simplify(todo, Math.max(100, Math.min(corridor * 0.2, 1500))), 40000), 60, 160000);
   for (let i = 0; i < pieces.length; i++) {
     if (signal.aborted) throw new Error('stopped');
     $('panelTitle').textContent = `Searching… (${results.length} so far)`;
@@ -253,13 +409,143 @@ function addElements(els, ids, measure) {
   }
 }
 
+// ---------------------------------------------------------------- tracking the vehicle
+// "Track" follows the phone's GPS along the trip: a blue dot on the map, and the list keeps only
+// the places at or ahead of where you are. A new trip search then looks only from there on.
+const BEHIND_OK = 150;    // metres: a place this little behind you still counts as "here"
+const OFF_ROUTE = 1500;   // metres: farther than this from the route is "off the route"
+const track = { on: false, watch: null, fix: null, along: null, off: null, marker: null, follow: true,
+  lock: null, drawn: '', drawnAt: 0 };
+
+function trackRoute() { const t = tripSearch(); return t && t.mode === 'trip' && t.route ? t.route : null; }
+function aheadOnly() {
+  return track.on && track.along !== null && !!trackRoute() && !!lastSearch && (lastSearch.mode === 'trip' || lastSearch.mode === 'spot');
+}
+
+// Where a new trip search should start looking: the vehicle's place on `route`, or 0.
+function trackStartOn(route) {
+  if (!track.on || !track.fix) return 0;
+  const o = Geo.onRoute(route, track.fix);
+  track.off = o.off;
+  track.along = o.off <= OFF_ROUTE ? o.along : null;
+  return track.along === null ? 0 : Math.max(0, track.along - BEHIND_OK);
+}
+
+function startTracking() {
+  if (!navigator.geolocation) { toast('This browser cannot give your location.', 4000); return; }
+  track.on = true;
+  track.follow = true;
+  track.fix = null;
+  track.along = null;
+  track.watch = navigator.geolocation.watchPosition(onFix, onFixErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  keepAwake(true);
+  renderTrack();
+}
+
+function stopTracking() {
+  if (track.watch !== null) navigator.geolocation.clearWatch(track.watch);
+  track.watch = null;
+  track.on = false;
+  track.along = null;
+  if (track.marker) { track.marker.remove(); track.marker = null; }
+  keepAwake(false);
+  renderAll();
+}
+
+function onFix(pos) {
+  const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+  if (!track.on) return;
+  const first = !track.fix;
+  track.fix = p;
+  lastFix = { p: { lat: p.lat, lon: p.lon, label: 'My location' }, t: Date.now() };
+  const route = trackRoute();
+  if (route) {
+    const o = Geo.onRoute(route, p);
+    track.off = o.off;
+    track.along = o.off <= OFF_ROUTE ? o.along : null;
+  } else { track.off = null; track.along = null; }
+  if (!track.marker) {
+    track.marker = L.marker([p.lat, p.lon], { interactive: false, keyboard: false, zIndexOffset: 2000,
+      icon: L.divIcon({ className: 'vehmark', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
+  } else track.marker.setLatLng([p.lat, p.lon]);
+  const el2 = track.marker.getElement();
+  if (el2) el2.classList.toggle('off', route !== null && track.along === null);
+  if (track.follow) followTo(p, first);
+  // Redraw the list when the places ahead change, and every 15 s for the distances; keep its scroll.
+  const vis = visible();
+  const key = vis.length + ':' + (vis[0] ? vis[0].id : '') + ':' + (track.along === null);
+  if (key !== track.drawn || Date.now() - track.drawnAt > 15000) {
+    track.drawn = key;
+    track.drawnAt = Date.now();
+    const body = $('panelBody'), top = body.scrollTop;
+    renderMarkers();
+    renderList();
+    body.scrollTop = top;
+  } else renderTrack(vis.length);
+}
+
+// Centre the map on p within the part not covered by the results panel.
+function followTo(p, jump) {
+  const z = jump ? Math.max(map.getZoom(), 11) : map.getZoom();
+  const o = fitOpts(), tl = o.paddingTopLeft, br = o.paddingBottomRight;
+  const c = map.unproject(map.project([p.lat, p.lon], z).add(L.point((br[0] - tl[0]) / 2, (br[1] - tl[1]) / 2)), z);
+  map.setView(c, z, { animate: !jump });
+}
+
+function onFixErr(err) {
+  if (err.code === 1) {
+    stopTracking();
+    toast('Location permission was refused. Allow it for this site to track your drive.', 5000);
+  } else renderTrack();
+}
+
+// Keep the screen on while tracking, where the browser allows it.
+async function keepAwake(on) {
+  try {
+    if (on && navigator.wakeLock && !track.lock) {
+      track.lock = await navigator.wakeLock.request('screen');
+      track.lock.addEventListener('release', () => { track.lock = null; });
+    } else if (!on && track.lock) { await track.lock.release(); track.lock = null; }
+  } catch (e) { /* not allowed: fine */ }
+}
+document.addEventListener('visibilitychange', () => { if (track.on && document.visibilityState === 'visible') keepAwake(true); });
+
+function renderTrack(nVisible) {
+  const route = trackRoute();
+  $('trackBar').hidden = !(route || track.on);
+  if ($('trackBar').hidden) return;
+  $('trackBtn').textContent = track.on ? '■ Stop' : '🚗 Track';
+  $('trackBtn').title = track.on ? 'Stop tracking' : 'Follow your drive and show only the places ahead';
+  let t;
+  if (!track.on) t = 'Track your drive to see only the places ahead';
+  else if (!track.fix) t = '🚗 Waiting for your location…';
+  else if (!route) t = '🚗 Tracking (search a trip to see places ahead)';
+  else if (track.along === null) t = `🚗 Off the route (${fmtDist(track.off)} away): showing all places`;
+  else {
+    const n = nVisible === undefined ? visible().length : nVisible;
+    t = `🚗 ${mileText(track.along)} of ${Math.round(route.total / unitM()).toLocaleString()} · ${n.toLocaleString()} ahead`;
+  }
+  if (track.on && track.fix && !track.follow) t += ' · tap to follow';
+  $('trackText').textContent = t;
+}
+$('trackBtn').addEventListener('click', () => { if (track.on) stopTracking(); else startTracking(); });
+$('trackText').addEventListener('click', () => {
+  if (!track.on) { startTracking(); return; }
+  track.follow = true;
+  if (track.fix) followTo(track.fix, true);
+  renderTrack();
+});
+
 // ---------------------------------------------------------------- showing the places
 const PAGE = 250;
 let shown = PAGE;
 let selected = null;
 const markers = new Map();
 
-function visible() { return results.filter((r) => !hidden.has(r.topic.id)); }
+function visible() {
+  const from = aheadOnly() ? track.along - BEHIND_OK : -Infinity;
+  return results.filter((r) => !hidden.has(r.topic.id) && (r.along === undefined || r.along >= from));
+}
 
 function renderAll() {
   shown = PAGE;
@@ -288,7 +574,8 @@ function isBig(it) {
 
 function distText(it) {
   if (lastSearch && lastSearch.mode === 'trip' && it.along !== undefined) {
-    const at = `${prefs.units === 'mi' ? 'Mile' : 'Km'} ${Math.round(it.along / unitM()).toLocaleString()}`;
+    const ahead = it.along - (aheadOnly() ? track.along : 0);
+    const at = aheadOnly() ? (ahead < BEHIND_OK ? 'Here' : `${fmtDist(ahead)} ahead`) : mileText(it.along);
     if (it.off < 150) return `${at} · ${isBig(it) ? 'route passes it' : 'on route'}`;
     return `${at} · ${fmtDist(it.off)} off`;
   }
@@ -320,13 +607,14 @@ function renderList() {
   const vis = visible();
   if (!busy || results.length) {
     if (lastSearch && results.length) {
-      const where = lastSearch.mode === 'near'
-        ? `within ${fmtDist(lastSearch.radius)}`
+      const where = lastSearch.mode === 'near' ? `within ${fmtDist(lastSearch.radius)}`
+        : lastSearch.mode === 'spot' ? `within ${fmtDist(lastSearch.radius)} of ${mileText(lastSearch.along)}`
         : `along the ${fmtDist(lastSearch.meters)} route`;
       $('panelTitle').textContent = `${results.length.toLocaleString()} place${results.length === 1 ? '' : 's'} ${where}` +
         (busy ? '…' : '') + (vis.length < results.length ? ` (${vis.length} shown)` : '');
     }
   }
+  renderTrack(vis.length);
   for (const it of vis.slice(0, shown)) {
     const sub = [it.topic.name, placeLine(it.tags)].filter(Boolean).join(' · ');
     const was = visitedOn(it.id);
@@ -349,6 +637,9 @@ function popupFor(it) {
   const t = it.tags;
   const box = el('div', { class: 'pp' });
   box.append(el('h4', { text: it.name }), el('div', { class: 'tp', text: `${it.topic.icon} ${it.topic.name} · ${distText(it)}` }));
+  if (lastSearch && lastSearch.mode === 'spot' && it.along !== undefined) {
+    box.append(el('div', { class: 'ln', text: `🛣 ${mileText(it.along)} of the trip · ${it.roadOff < 150 ? 'on the route' : fmtDist(it.roadOff) + ' off the route'}` }));
+  }
   const desc = t.description || t.inscription;
   if (desc) box.append(el('div', { class: 'desc', text: desc.length > 300 ? desc.slice(0, 300) + '…' : desc }));
   const street = [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ');
@@ -370,6 +661,10 @@ function popupFor(it) {
       target: '_blank', rel: 'noopener', text: 'Wikipedia' }));
   }
   btns.append(el('button', { type: 'button', text: 'Trip to here', onclick: () => tripTo(it, it.name) }));
+  if (prefs.mode === 'trip') {
+    btns.append(el('button', { type: 'button', text: '➕ Add as a stop', title: 'Make this place a stop on your trip',
+      onclick: () => addStop(it, it.name) }));
+  }
   const was = visitedOn(it.id);
   btns.append(el('button', { type: 'button', class: was ? 'visited' : '', text: was ? `✓ Visited ${shortDate(was)}` : '📒 I visited',
     title: 'Add this place to your places visited', onclick: () => { map.closePopup(); logVisit(it); } }));
@@ -415,6 +710,8 @@ function renderMode() {
   const trip = prefs.mode === 'trip';
   $('modeSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === prefs.mode)));
   $('toRow').hidden = !trip;
+  $('stopRows').hidden = !trip;
+  $('stopAddRow').hidden = !trip;
   $('fromLbl').textContent = trip ? 'From' : 'Place';
   $('fromIn').placeholder = 'My location';
   $('fromIn').setAttribute('enterkeyhint', trip ? 'next' : 'search');
@@ -452,7 +749,83 @@ $('gpsBtn').addEventListener('click', () => {
 $('swapBtn').addEventListener('click', () => {
   const a = $('fromIn').value, b = $('toIn').value;
   $('fromIn').value = b; $('toIn').value = a;
+  stops.reverse();
+  saveStops();
+  renderStops();
 });
+
+// ---------------------------------------------------------------- stops on a trip
+// Places the trip goes through between From and To, in order: {text, p}. p is the position when
+// the stop was added from the map or a place's details (used while the box still holds its name).
+const MAX_STOPS = 10;
+let stops = load('stops', []).filter((s) => s && typeof s.text === 'string');
+function saveStops() { save('stops', stops); }
+
+function renderStops() {
+  const box = $('stopRows');
+  box.innerHTML = '';
+  stops.forEach((s, i) => {
+    const inp = el('input', { type: 'search', placeholder: 'Address, city, or lat, long', enterkeyhint: 'next',
+      autocapitalize: 'off', spellcheck: 'false', 'aria-label': `Stop ${i + 1}` });
+    inp.value = s.text;
+    inp.addEventListener('input', () => { s.text = inp.value; saveStops(); });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const next = box.querySelectorAll('input')[i + 1] || $('toIn');
+      next.focus();
+    });
+    box.append(el('div', { class: 'field' },
+      el('label', { text: `Stop ${i + 1}` }), inp,
+      el('button', { type: 'button', class: 'icon-btn stopx', 'aria-label': `Remove stop ${i + 1}`, title: 'Remove this stop',
+        onclick: () => { stops.splice(i, 1); saveStops(); renderStops(); } }, '✕')));
+  });
+  $('addStop').hidden = stops.length >= MAX_STOPS;
+}
+
+$('addStop').addEventListener('click', () => {
+  if (stops.length >= MAX_STOPS) return;
+  stops.push({ text: '' });
+  saveStops();
+  renderStops();
+  const ins = $('stopRows').querySelectorAll('input');
+  ins[ins.length - 1].focus();
+});
+
+// A stop tapped on the map starts as a latitude and longitude; show its address once it is known.
+async function nameStop(stop) {
+  try {
+    const r = await Geocode.reverse(stop.p.lat, stop.p.lon);
+    if (!r || !r.lines.length || stop.text !== stop.p.label || !stops.includes(stop)) return;
+    stop.text = stop.p.label = r.lines.slice(0, 2).join(', ');
+    saveStops();
+    renderStops();
+  } catch (e) { /* keep the latitude and longitude */ }
+}
+
+// Add a stop from the map or a place: put it in trip order (by where the last route passes
+// nearest it), then search the trip again if it has a To.
+function addStop(p, label) {
+  if (stops.length >= MAX_STOPS) { toast(`A trip can have up to ${MAX_STOPS} stops.`, 3000); return; }
+  const stop = { text: label, p: { lat: p.lat, lon: p.lon, label } };
+  const trip = tripSearch();
+  let at = stops.length;
+  if (trip && trip.mode === 'trip' && trip.route && trip.via && trip.via.length === stops.length) {
+    const a = Geo.onRoute(trip.route, p).along;
+    at = trip.via.filter((v) => Geo.onRoute(trip.route, v).along < a).length;
+  }
+  stops.splice(at, 0, stop);
+  saveStops();
+  prefs.mode = 'trip';
+  savePrefs();
+  renderMode();
+  renderStops();
+  map.closePopup();
+  toast(`Added as stop ${at + 1}`, 2000);
+  if (label === llText(p)) nameStop(stop);
+  if ($('toIn').value.trim()) runSearch();
+  else { $('toIn').focus(); toast('Now enter where the trip goes', 2500); }
+}
 
 function tripTo(p, label) {
   prefs.mode = 'trip';
@@ -465,7 +838,10 @@ function tripTo(p, label) {
 }
 
 // Tap the map: search around that spot, or start/end a trip there.
+map.on('dragstart', () => { if (track.on && track.follow) { track.follow = false; renderTrack(); } });
+
 map.on('click', (e) => {
+  if (Date.now() - dragEndAt < 600) return;
   const p = { lat: e.latlng.lat, lon: wrapLon(e.latlng.lng) };
   const menu = el('div', { class: 'tapmenu' },
     el('div', { class: 'pos', text: llText(p) }),
@@ -477,6 +853,7 @@ map.on('click', (e) => {
       if ($('toIn').value.trim()) runSearch(); else { $('toIn').focus(); toast('Now enter where the trip goes', 2500); }
     } }),
     el('button', { type: 'button', text: '🏁 Trip to here', onclick: () => tripTo(p, 'this spot') }),
+    prefs.mode === 'trip' ? el('button', { type: 'button', text: '➕ Add a stop here', onclick: () => addStop(p, llText(p)) }) : null,
     el('button', { type: 'button', text: '📒 Log a visit here', onclick: () => { map.closePopup(); logVisit({ lat: p.lat, lon: p.lon }); } }));
   L.popup({ maxWidth: 240 }).setLatLng(e.latlng).setContent(menu).openOn(map);
 });
@@ -536,7 +913,11 @@ function closeSettings() {
   renderMode();
   renderList();
   // Topics or distance changed after a search: run it again with the new choices.
-  if (lastSearch && !busy && searchKey() !== settingsAtOpen && prefs.topics.length) runSearch();
+  if (lastSearch && !busy && searchKey() !== settingsAtOpen && prefs.topics.length) {
+    // Looking at one spot of a trip: check that spot again; the whole trip is searched again on "Whole trip".
+    if (lastSearch.mode === 'spot' && tripSaved) { tripSaved.stale = true; checkSpot(lastSearch.along); }
+    else runSearch();
+  }
 }
 $('setBtn').addEventListener('click', openSettings);
 $('setClose').addEventListener('click', closeSettings);
@@ -563,6 +944,7 @@ $('version').textContent = `Version ${VERSION}`;
 // ---------------------------------------------------------------- start
 $('fromIn').value = load('from', '');
 $('toIn').value = load('to', '');
+renderStops();
 renderMode();
 function startTitle() {
   if (!prefs.topics.length) $('panelTitle').textContent = 'Choose topics in ⚙ Settings, then Search.';

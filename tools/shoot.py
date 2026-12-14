@@ -32,7 +32,7 @@ BASE = "http://localhost:8491/tools/shot.html?scene="
 PORT = 9336
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCREENS = os.path.join(HERE, "screens")
-SCENES = ["disclaimer", "first", "near", "popup", "trip-empty", "trip", "chips", "tapmenu", "topo",
+SCENES = ["disclaimer", "first", "near", "popup", "trip-empty", "trip", "trip-spot", "trip-track", "chips", "tapmenu", "topo",
           "settings", "settings-2", "topics", "topic-edit", "visit-form", "visits", "archive",
           "desktop", "desk-popup", "desk-visits"]
 

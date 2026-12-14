@@ -35,11 +35,13 @@
       <input id="fromIn" type="search" placeholder="My location" enterkeyhint="search" autocapitalize="off" spellcheck="false">
       <button type="button" id="gpsBtn" class="icon-btn" aria-label="Use my location" title="Use my location">&#9678;</button>
     </div>
+    <div id="stopRows"></div>
     <div class="field" id="toRow">
       <label for="toIn">To</label>
       <input id="toIn" type="search" placeholder="Address, city, or lat, long" enterkeyhint="search" autocapitalize="off" spellcheck="false">
       <button type="button" id="swapBtn" class="icon-btn" aria-label="Swap from and to" title="Swap">&#8645;</button>
     </div>
+    <div class="stopadd" id="stopAddRow"><button type="button" id="addStop" class="textbtn">&#65291; Add a stop</button></div>
     <div class="gorow">
       <span id="summary" class="summary"></span>
       <button type="submit" id="goBtn" class="go-btn">Search</button>
@@ -57,6 +59,8 @@
     </button>
     <div id="panelBody" class="panelbody">
       <div id="progress" class="progress" hidden><div id="progressBar"></div></div>
+      <div id="trackBar" class="spotbar" hidden><button type="button" id="trackText" class="textbtn tracktext"></button><button type="button" id="trackBtn" class="small-btn"></button></div>
+      <div id="spotBar" class="spotbar" hidden><span id="spotText"></span><button type="button" id="spotBack" class="small-btn">&#8617; Whole trip</button></div>
       <div id="status" class="status"></div>
       <div id="chips" class="chips"></div>
       <div id="list" class="list"></div>

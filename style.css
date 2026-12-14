@@ -19,6 +19,13 @@ header { padding: calc(6px + var(--safe-t)) 8px 6px; background: var(--panel); b
 .toprow .mode { flex: 1; }
 #searchForm { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
 .field { display: flex; gap: 6px; align-items: center; }
+.textbtn.tracktext { color: var(--text); text-align: left; flex: 1; min-width: 0; }
+.vehmark { background: #1a73e8; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 6px #1a73e855, 0 1px 4px #0008; }
+.vehmark.off { background: #888; box-shadow: 0 0 0 6px #8885, 0 1px 4px #0008; }
+.stopadd { margin: -2px 0 0 50px; }
+.textbtn { background: none; border: 0; padding: 2px 0; color: #8cc4ff; font-size: 14px; cursor: pointer; }
+.stopx { min-width: 40px; font-size: 16px; }
+.stopmark { display: flex; align-items: center; justify-content: center; background: #f0a63a; color: #10202f; font: bold 13px system-ui, sans-serif; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px #0008; }
 .field label { width: 44px; flex: none; font-size: 13px; color: var(--muted); }
 .field input { flex: 1; min-width: 0; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: #101b27; color: var(--text); }
 .gorow { display: flex; gap: 8px; align-items: center; }
@@ -147,3 +154,6 @@ main { flex: 1; min-height: 0; position: relative; }
 .pp .btns .visited { background: #e3f6e7; border-color: #7bb88a; }
 
 .toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%); z-index: 3000; background: #000c; color: #fff; padding: 8px 14px; border-radius: 18px; font-size: 14px; max-width: 90vw; text-align: center; }
+.rcursor { display: flex; align-items: center; justify-content: center; font-size: 19px; background: #fff; border: 3px solid #2f8cff; border-radius: 50%; box-shadow: 0 1px 5px #0008; cursor: grab; }
+.spotbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 6px; padding: 6px 8px; border-radius: 8px; background: #1d3653; font-size: 14px; }
+.spotbar .small-btn { flex: none; padding: 6px 10px; }

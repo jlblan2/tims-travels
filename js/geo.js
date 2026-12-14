@@ -133,5 +133,15 @@
     return out;
   }
 
-  root.Geo = { MI, dist, toSegment, simplify, prepareRoute, onRoute, boxOnRoute, chunks, densify, boxGap };
+  // The point `along` metres from the start of a prepared route.
+  function pointAt(route, along) {
+    const c = route.cum, p = route.pts;
+    const a = Math.max(0, Math.min(route.total, along));
+    let lo = 0, hi = c.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] <= a) lo = m; else hi = m; }
+    const len = c[hi] - c[lo], f = len ? (a - c[lo]) / len : 0;
+    return { lat: p[lo].lat + f * (p[hi].lat - p[lo].lat), lon: p[lo].lon + f * (p[hi].lon - p[lo].lon) };
+  }
+
+  root.Geo = { MI, dist, toSegment, simplify, prepareRoute, onRoute, boxOnRoute, chunks, densify, boxGap, pointAt };
 })(typeof self !== 'undefined' ? self : this);

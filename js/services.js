@@ -28,8 +28,9 @@
 
   // ---------------------------------------------------------------- driving route
   // Returns {pts: [{lat, lon}], meters, seconds}.
-  async function route(from, to, signal) {
-    const path = `${from.lon.toFixed(6)},${from.lat.toFixed(6)};${to.lon.toFixed(6)},${to.lat.toFixed(6)}`;
+  // Driving route from `from` to `to`, through the stops in `via` (in that order).
+  async function route(from, to, signal, via) {
+    const path = [from, ...(via || []), to].map((p) => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
     let lastErr = null;
     for (const base of ROUTERS) {
       const t = withTimeout(25000, signal);
