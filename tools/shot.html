@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<!-- Screenshot helper for tools/make_guide.py: shows one screen of Tim's Travels so headless Edge
+     can photograph it. Serve the project folder over http on port 8491
+     (python -m http.server --directory Z:/Claude/Tim-Travels 8491) and open tools/shot.html?scene=near.
+     tools/shoot.py photographs every scene. Searches are live (Overpass, OSRM, Nominatim), so
+     the places shown can change as OpenStreetMap does. -->
+<html><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#14202e;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head><body>
+<script>
+const scene = new URLSearchParams(location.search).get('scene') || 'near';
+// The searches: around Asheville, North Carolina, and a trip from Asheville to Gatlinburg, Tennessee.
+const TRIP = ['trip', 'desktop', 'chips'].includes(scene);
+const NEAR = ['near', 'popup', 'desk-popup', 'topo'].includes(scene);
+for (const k of Object.keys(localStorage)) {
+  if (k.startsWith('tims.') && k !== 'tims.overpass') localStorage.removeItem(k);   // keep the last good server
+}
+if (scene !== 'disclaimer') localStorage.setItem("disclaimer.Tim's Travels.v1", 'accepted');
+else localStorage.removeItem("disclaimer.Tim's Travels.v1");
+const put = (k, v) => localStorage.setItem('tims.' + k, JSON.stringify(v));
+put('mode', TRIP || scene === 'trip-empty' ? 'trip' : 'near');
+put('layer', scene === 'topo' ? 'Topo' : 'Street');
+put('from', TRIP || NEAR || scene === 'trip-empty' ? 'Asheville, NC' : '');
+put('to', TRIP ? 'Gatlinburg, TN' : '');
+put('view', { lat: 35.6, lon: -83.0, z: 8 });
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const f = document.createElement('iframe');
+fetch('../index.html', { cache: 'no-store' }).then((r) => r.text()).then((html) => {
+  f.srcdoc = html
+    .replace('<head>', '<head><base href="../">')
+    .replace('<script src="vendor/leaflet/leaflet.js"><\/script>',
+      '<script src="vendor/leaflet/leaflet.js"><\/script><script>' +
+      'L.Control.Layers.addInitHook(function () { window.__layers = this; });<\/script>');
+  document.body.appendChild(f);
+});
+
+f.onload = async () => {
+  const w = f.contentWindow, d = f.contentDocument;
+  const $ = (id) => d.getElementById(id);
+  const ev = (s) => w.eval(s);   // the app's top-level consts (results, map, busy) are not window properties
+  for (let i = 0; i < 100; i++) { try { if (ev('typeof map') === 'object') break; } catch (e) { /* loading */ } await wait(100); }
+  const search = async () => {
+    $('goBtn').click();
+    for (let i = 0; i < 20 && !ev('busy'); i++) await wait(100);
+    for (let i = 0; i < 700 && ev('busy'); i++) await wait(250);
+    await wait(3500);   // map pictures
+  };
+  const pick = () => {
+    const rs = ev('results');
+    return rs.find((r) => /Biltmore Estate/.test(r.name)) ||
+      rs.find((r) => r.tags.website && r.tags.opening_hours) || rs.find((r) => r.tags.website) || rs[0];
+  };
+
+  if (scene === 'disclaimer') {
+    await wait(2500);
+  } else if (scene === 'first' || scene === 'trip-empty') {
+    await wait(3000);
+  } else if (scene === 'near' || scene === 'trip' || scene === 'desktop') {
+    await search();
+  } else if (scene === 'chips') {
+    await search();
+    // hide one topic with its chip, to show what the chips do
+    const chip = [...d.querySelectorAll('#chips .chip')].find((c) => /Historic sites/.test(c.textContent)) || d.querySelector('#chips .chip');
+    if (chip) chip.click();
+    await wait(1500);
+  } else if (scene === 'popup' || scene === 'desk-popup') {
+    await search();
+    const it = pick();
+    if (it) ev('select')(it, scene === 'popup');
+    await wait(3500);
+  } else if (scene === 'topo') {
+    await search();
+    ev('openPanel')(false);
+    ev('map').setView([35.5951, -82.5515], 10, { animate: false });
+    w.__layers.expand();
+    await wait(4000);
+  } else if (scene === 'tapmenu') {
+    await wait(2500);
+    const m = ev('map');
+    m.setView([35.5951, -82.5515], 11, { animate: false });
+    await wait(2500);
+    m.fire('click', { latlng: w.L.latLng(35.58, -82.56) });
+    await wait(800);
+  } else if (scene === 'settings' || scene === 'settings-2') {
+    await wait(2000);
+    $('setBtn').click(); await wait(500);
+    if (scene === 'settings-2') {
+      const b = d.querySelector('.sheetbox');
+      b.scrollTop = d.querySelector('.rangebox').offsetTop - 60;
+      await wait(300);
+    }
+  }
+  await wait(800);
+  document.title = 'ready';
+};
+</script>
+</body></html>

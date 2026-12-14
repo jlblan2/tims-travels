@@ -108,5 +108,6 @@ main { flex: 1; min-height: 0; position: relative; }
 .seg button { flex: 1; padding: 8px 6px; border-radius: 8px; border: 1px solid var(--line); background: #101b27; color: var(--text); text-align: center; white-space: nowrap; }
 .seg button[aria-checked="true"] { background: #4a3714; border-color: var(--accent); font-weight: 600; }
 .aboutbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.linkbtn { text-align: center; text-decoration: none; font-size: 14px; }
 
 .toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%); z-index: 3000; background: #000c; color: #fff; padding: 8px 14px; border-radius: 18px; font-size: 14px; max-width: 90vw; text-align: center; }

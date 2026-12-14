@@ -21,3 +21,13 @@ No keys or accounts needed; nothing personal is sent.
 Local test: `python -m http.server --directory Z:/Claude/Tim-Travels 8491`
 
 Copyright (c) 2026 N. Tesla, Inc. All rights reserved. See LICENSE.
+
+## User's manual
+
+`Tims Travels Users Manual.pdf` (and `.docx`) is linked from Settings › About and kept for offline use.
+To rebuild it, serve this folder on port 8491 (`python -m http.server --directory . 8491`), then:
+
+    python tools/shoot.py        # screenshots into tools/screens (live searches; re-run a scene by name if a server was busy)
+    python tools/make_guide.py   # writes the .docx, and the .pdf through LibreOffice
+
+Needs python-docx and Pillow.
